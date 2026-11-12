@@ -18,7 +18,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/ensaios", label: "Ensaios", permissions: ["tests.view", "tests.manage"] },
   { href: "/legislacao", label: "Legislação", permissions: ["legislations.view", "legislations.manage"] },
   { href: "/clientes", label: "Clientes", permissions: ["clients.view", "clients.manage"] },
-  { href: "/pontos-coleta", label: "Pontos de Coleta", permissions: ["collection_points.view", "collection_points.manage"] },
   { href: "/propostas", label: "Propostas Comerciais", permissions: ["proposals.view", "proposals.manage"] },
   { href: "/configuracoes", label: "Configurações", permissions: ["users.manage", "roles.manage", "settings.manage", "audit.view"] },
 ];
