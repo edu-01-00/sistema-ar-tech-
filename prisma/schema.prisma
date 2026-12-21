@@ -134,6 +134,12 @@ model User {
   equipmentMaintenancesCreated      EquipmentMaintenance[]
   calibrationProgramReviewsCreated  CalibrationProgramReview[]
 
+  serviceOrdersAnalyzed             ServiceOrder[]      @relation("ServiceOrderAnalyzedBy")
+  serviceOrdersCreated               ServiceOrder[]      @relation("ServiceOrderCreatedBy")
+  fieldCollectionsCreated            FieldCollection[]
+  productionProcessesIssued          ProductionProcess[] @relation("ProductionProcessIssuedBy")
+  productionProcessesCreated         ProductionProcess[] @relation("ProductionProcessCreatedBy")
+
   @@map("users")
 }
 
@@ -229,6 +235,7 @@ model Employee {
 
   intermediateVerifications IntermediateVerification[]
   calibrationProgramReviews CalibrationProgramReview[]
+  fieldCollections          FieldCollection[]
 
   @@map("employees")
 }
@@ -417,6 +424,7 @@ model Test {
   legislationTests     LegislationTest[]
   collectionPointTests CollectionPointTest[]
   proposalTests        ProposalTest[]
+  samples              Sample[]
 
   @@map("tests")
 }
@@ -529,6 +537,7 @@ model CollectionPoint {
   collectionPointLegislations CollectionPointLegislation[]
   proposalCollectionPoints    ProposalCollectionPoint[]
   ProposalTest                ProposalTest[]
+  fieldCollections            FieldCollection[]
 
   @@map("collection_points")
 }
@@ -805,6 +814,7 @@ model Proposal {
   textSnapshots    ProposalTextSnapshot[]
   statusHistory    ProposalStatusHistory[]
   satisfactionSurveys SatisfactionSurvey[]
+  serviceOrders       ServiceOrder[]
 
   @@unique([sequenceNumber, year, revision])
   @@index([rootId])
@@ -1752,4 +1762,221 @@ model CalibrationProgramReview {
   createdBy User?     @relation(fields: [createdById], references: [id])
 
   @@map("calibration_program_reviews")
+}
+
+// =========================================================================
+// WORKFLOW — PROCESSO PRODUTIVO — ISO/IEC 17025
+// =========================================================================
+
+enum ServiceOrderStatus {
+  AGUARDANDO_ANALISE_CRITICA
+  APROVADA
+  AGENDADA_FUTURA
+  CANCELADA
+}
+
+enum ContractFrequency {
+  PONTUAL
+  MENSAL
+  TRIMESTRAL
+  SEMESTRAL
+  ANUAL
+}
+
+// Uma Ordem de Serviço (OS) é gerada automaticamente, 1 por matriz contratada,
+// quando uma Proposta (orçamento) é aprovada. Cada linha representa 1 campanha
+// (campaignIndex/totalCampaigns); a Análise Crítica aprova a campanha 1 e
+// gera automaticamente as linhas das campanhas futuras (AGENDADA_FUTURA).
+// Subcontratação é modelada como uma 2ª OS-irmã (isSubcontractedPart=true)
+// vinculada via parentServiceOrderId, mantendo o mesmo código-base + ".2".
+model ServiceOrder {
+  id         String             @id @default(cuid())
+  code       String             @unique // OS-XX/AA (a parte subcontratada usa "OS-XX/AA.2")
+  year       Int
+  proposalId String
+  matrix     TestMatrix
+  status     ServiceOrderStatus @default(AGUARDANDO_ANALISE_CRITICA)
+
+  campaignIndex        Int                @default(1)
+  totalCampaigns       Int                @default(1)
+  frequency            ContractFrequency  @default(PONTUAL)
+  campaignDurationDays Int                @default(1)
+  scheduledStartDate   DateTime?
+
+  isSubcontractedPart  Boolean  @default(false)
+  subcontractedLabName String?
+  parentServiceOrderId String?
+
+  // Análise Crítica de Pedidos (Item 7.1)
+  parameterLocals      Json? // { [testId]: "CAMPO" | "LABORATORIO" }
+  clientRequirementsOk Boolean?
+  teamAndEquipmentOk   Boolean?
+  legislationReference String?
+  hasSubcontracting    Boolean   @default(false)
+  analyzedById         String?
+  analyzedAt           DateTime?
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  proposal           Proposal      @relation(fields: [proposalId], references: [id])
+  analyzedBy         User?         @relation("ServiceOrderAnalyzedBy", fields: [analyzedById], references: [id])
+  createdBy          User?         @relation("ServiceOrderCreatedBy", fields: [createdById], references: [id])
+  parentServiceOrder ServiceOrder? @relation("ServiceOrderSubcontract", fields: [parentServiceOrderId], references: [id])
+  subcontractedParts ServiceOrder[] @relation("ServiceOrderSubcontract")
+
+  fieldCollections  FieldCollection[]
+  productionProcess ProductionProcess?
+
+  @@index([proposalId])
+  @@map("service_orders")
+}
+
+enum FieldCollectionStatus {
+  AGENDADA
+  CONCLUIDA
+}
+
+// Ficha de Campo: 1 registro por ponto/estação + dia da campanha (P1-D1 até
+// P1-D7, por exemplo). fieldData guarda os campos específicos de cada matriz
+// (chaminé, estação de qualidade do ar, ruído) em formato livre.
+model FieldCollection {
+  id                String                 @id @default(cuid())
+  code              String                 @unique // COL-XX/AA
+  serviceOrderId    String
+  collectionPointId String?
+  pointLabel        String
+  dayIndex          Int                    @default(1)
+  totalDays         Int                    @default(1)
+  scheduledAt       DateTime
+  performedAt       DateTime?
+  technicianId      String?
+  equipmentIds      Json? // string[] de Equipment.id utilizados
+  status            FieldCollectionStatus  @default(AGENDADA)
+  fieldData         Json? // leituras específicas da matriz (dinâmico)
+  ringelmannObservations Json? // [{ time, grade, notes, photoStorageKey, photoFileName, photoMimeType }]
+  deviations        String?
+  gpsLatitude       String?
+  gpsLongitude      String?
+
+  // Declaração de Consumo de Combustível e Regime Operacional (assinada)
+  fuelType               String?
+  fuelConsumptionRate    String?
+  operationalLoadPercent String?
+  declarantName          String?
+  declarantRole          String?
+  signatureDataUrl       String? @db.Text
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  serviceOrder    ServiceOrder     @relation(fields: [serviceOrderId], references: [id])
+  collectionPoint CollectionPoint? @relation(fields: [collectionPointId], references: [id])
+  technician      Employee?        @relation(fields: [technicianId], references: [id])
+  createdBy       User?            @relation(fields: [createdById], references: [id])
+
+  samples Sample[]
+
+  @@index([serviceOrderId])
+  @@map("field_collections")
+}
+
+enum SampleDestination {
+  INTERNA
+  SUBCONTRATADA
+}
+
+enum SampleIntegrity {
+  INTEGRA
+  ANOMALIA
+  ENVIADA_SUBCONTRATADO
+}
+
+enum SampleDisposal {
+  GUARDADA
+  DESCARTADA
+  DEVOLVIDA
+  ENVIADA_SUBCONTRATADO
+}
+
+// Recepção de Amostras: gerada automaticamente pela Coleta em Campo apenas
+// para parâmetros marcados como Local = Laboratório (item 7.4). Cada linha é
+// uma amostra/réplica individual (A1/A2/A3/BR ou D1..D7/BR).
+model Sample {
+  id                   String             @id @default(cuid())
+  code                 String             @unique // AMO-XX/AA
+  fieldCollectionId    String
+  testId               String?
+  parameterLabel       String
+  mediaLabel           String?
+  replicateLabel       String
+  destination          SampleDestination  @default(INTERNA)
+  subcontractedLabName String?
+  receivedAt           DateTime?
+  integrity            SampleIntegrity?
+  integrityNotes       String?
+  disposal             SampleDisposal?
+  disposalAt           DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  fieldCollection FieldCollection @relation(fields: [fieldCollectionId], references: [id])
+  test            Test?           @relation(fields: [testId], references: [id])
+
+  @@index([fieldCollectionId])
+  @@map("samples")
+}
+
+enum ProductionProcessStatus {
+  EM_ANDAMENTO
+  AGUARDANDO_APROVACAO
+  EMITIDO
+  ENTREGUE
+}
+
+// Ensaios, Cálculos e Relatório Final: 1 registro por OS/campanha, consolida
+// os itens internos (.1) e subcontratados (.2) da mesma campanha no mesmo
+// Relatório Final (REL-XX/AA).
+model ProductionProcess {
+  id             String                  @id @default(cuid())
+  code           String                  @unique // PP-XX/AA
+  serviceOrderId String                  @unique
+  status         ProductionProcessStatus @default(EM_ANDAMENTO)
+  revision       Int                     @default(0)
+
+  resultsData       Json? // resultados/incerteza calculados por parâmetro
+  calculationsNotes String?
+
+  cqBlankOk                Boolean?
+  cqLeakTestOk             Boolean?
+  cqSpanOk                 Boolean?
+  cqAcousticVerificationOk Boolean?
+  cqDuplicateOk            Boolean?
+  cqNotes                  String?
+  conformityDeclaration    String?
+
+  subcontractedResultsNotes     String?
+  subcontractedReportStorageKey String?
+  subcontractedReportFileName   String?
+  subcontractedReportMimeType   String?
+
+  reportStorageKey String?
+  reportFileName   String?
+  reportMimeType   String?
+
+  issuedById     String?
+  issuedAt       DateTime?
+  sentToClientAt DateTime?
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  serviceOrder ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+  issuedBy     User?        @relation("ProductionProcessIssuedBy", fields: [issuedById], references: [id])
+  createdBy    User?        @relation("ProductionProcessCreatedBy", fields: [createdById], references: [id])
+
+  @@map("production_processes")
 }

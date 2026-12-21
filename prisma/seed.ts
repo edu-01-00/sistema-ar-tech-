@@ -83,6 +83,8 @@ async function main() {
     "workflow_sgq.view",
     "workflow_equipamentos.view",
     "workflow_equipamentos.verify",
+    "workflow_processo_produtivo.view",
+    "workflow_processo_produtivo.collect",
   ];
   const userRole = await prisma.role.upsert({
     where: { name: "USUARIO" },

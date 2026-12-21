@@ -1,12 +1,11 @@
 import Link from "next/link";
 import clsx from "clsx";
 
-// Abas principais do WorkFlow. Processo Produtivo fica marcada como
-// "em construção" até ser implementada (Fase 3).
+// Abas principais do WorkFlow.
 export const WORKFLOW_MAIN_TABS = [
   { value: "sgq", label: "Gestão da Qualidade (SGQ)", enabled: true },
   { value: "equipamentos", label: "Equipamentos", enabled: true },
-  { value: "processo-produtivo", label: "Processo Produtivo", enabled: false },
+  { value: "processo-produtivo", label: "Processo Produtivo", enabled: true },
 ] as const;
 
 export function WorkflowMainTabs({ active }: { active: string }) {
@@ -81,6 +80,32 @@ export function EquipamentosSubTabs({ active }: { active: string }) {
         <Link
           key={tab.value}
           href={`/workflow?tab=equipamentos&sub=${tab.value}`}
+          className={clsx(
+            "px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors",
+            active === tab.value ? "bg-brand-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200",
+          )}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export const PROCESSO_PRODUTIVO_SUB_TABS = [
+  { value: "analise-critica", label: "Análise Crítica de Pedidos" },
+  { value: "coleta", label: "Coleta e Medição em Campo" },
+  { value: "recepcao-amostras", label: "Recepção de Amostras" },
+  { value: "ensaios-relatorio", label: "Ensaios, Cálculos e Relatório Final" },
+] as const;
+
+export function ProcessoProdutivoSubTabs({ active }: { active: string }) {
+  return (
+    <div className="flex gap-1.5 flex-wrap mb-5">
+      {PROCESSO_PRODUTIVO_SUB_TABS.map((tab) => (
+        <Link
+          key={tab.value}
+          href={`/workflow?tab=processo-produtivo&sub=${tab.value}`}
           className={clsx(
             "px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors",
             active === tab.value ? "bg-brand-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200",

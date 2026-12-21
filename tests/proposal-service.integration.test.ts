@@ -55,6 +55,20 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // Aprovar uma proposta (status APROVADA) gera automaticamente Ordens de
+  // Serviço do WorkFlow/Processo Produtivo vinculadas — é preciso limpá-las
+  // (e sua cadeia: fichas de coleta, amostras e processo produtivo) antes de
+  // poder apagar a proposta de teste.
+  const serviceOrders = await prisma.serviceOrder.findMany({ where: { proposalId: { in: createdProposalIds } }, select: { id: true } });
+  const serviceOrderIds = serviceOrders.map((s) => s.id);
+  const fieldCollections = await prisma.fieldCollection.findMany({ where: { serviceOrderId: { in: serviceOrderIds } }, select: { id: true } });
+  const fieldCollectionIds = fieldCollections.map((f) => f.id);
+  await prisma.auditLog.deleteMany({ where: { entityType: { in: ["Sample", "FieldCollection", "ProductionProcess", "ServiceOrder"] }, entityId: { in: [...serviceOrderIds, ...fieldCollectionIds] } } });
+  await prisma.sample.deleteMany({ where: { fieldCollectionId: { in: fieldCollectionIds } } });
+  await prisma.fieldCollection.deleteMany({ where: { id: { in: fieldCollectionIds } } });
+  await prisma.productionProcess.deleteMany({ where: { serviceOrderId: { in: serviceOrderIds } } });
+  await prisma.serviceOrder.deleteMany({ where: { id: { in: serviceOrderIds } } });
+
   await prisma.auditLog.deleteMany({ where: { entityType: "Proposal", entityId: { in: createdProposalIds } } });
   await prisma.proposalStatusHistory.deleteMany({ where: { proposalId: { in: createdProposalIds } } });
   await prisma.proposalSequence.deleteMany({ where: { year: { in: TEST_YEARS } } });

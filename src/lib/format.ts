@@ -406,3 +406,100 @@ export function calibrationDeadlineStatus(nextCalibrationAt: Date | string | nul
   if (diffDays <= 30) return { label: `Vence em ${diffDays} dias`, color: "bg-amber-100 text-amber-700" };
   return { label: "No Prazo", color: "bg-green-100 text-green-700" };
 }
+
+// =========================================================================
+// WORKFLOW — PROCESSO PRODUTIVO
+// =========================================================================
+
+export const SERVICE_ORDER_STATUS_LABELS: Record<string, string> = {
+  AGUARDANDO_ANALISE_CRITICA: "Aguardando Análise Crítica",
+  APROVADA: "Aprovada",
+  AGENDADA_FUTURA: "Agendada (Futura)",
+  CANCELADA: "Cancelada",
+};
+
+export const SERVICE_ORDER_STATUS_COLORS: Record<string, string> = {
+  AGUARDANDO_ANALISE_CRITICA: "bg-amber-100 text-amber-700",
+  APROVADA: "bg-green-100 text-green-700",
+  AGENDADA_FUTURA: "bg-blue-100 text-blue-700",
+  CANCELADA: "bg-gray-100 text-gray-600",
+};
+
+export const CONTRACT_FREQUENCY_LABELS: Record<string, string> = {
+  PONTUAL: "Pontual / Único",
+  MENSAL: "Mensal",
+  TRIMESTRAL: "Trimestral",
+  SEMESTRAL: "Semestral",
+  ANUAL: "Anual",
+};
+
+export const TEST_MATRIX_LABELS: Record<string, string> = {
+  EMISSOES_ATMOSFERICAS: "Emissões Atmosféricas",
+  QUALIDADE_AR: "Qualidade do Ar",
+  RUIDO_AMBIENTAL: "Ruído Ambiental",
+};
+
+export const FIELD_COLLECTION_STATUS_LABELS: Record<string, string> = {
+  AGENDADA: "Agendada",
+  CONCLUIDA: "Concluída",
+};
+
+export const FIELD_COLLECTION_STATUS_COLORS: Record<string, string> = {
+  AGENDADA: "bg-blue-100 text-blue-700",
+  CONCLUIDA: "bg-green-100 text-green-700",
+};
+
+export const RINGELMANN_GRADE_LABELS: Record<string, string> = {
+  PADRAO_0: "Padrão 0 — 0%",
+  PADRAO_1: "Padrão 1 — 20%",
+  PADRAO_2: "Padrão 2 — 40%",
+  PADRAO_3: "Padrão 3 — 60%",
+  PADRAO_4: "Padrão 4 — 80%",
+  PADRAO_5: "Padrão 5 — 100%",
+};
+
+export const SAMPLE_DESTINATION_LABELS: Record<string, string> = {
+  INTERNA: "Interna (AirTech)",
+  SUBCONTRATADA: "Subcontratada",
+};
+
+export const SAMPLE_INTEGRITY_LABELS: Record<string, string> = {
+  INTEGRA: "Íntegra / Adequada",
+  ANOMALIA: "Anomalia / Desvio na Amostra",
+  ENVIADA_SUBCONTRATADO: "Enviada para Laboratório Subcontratado",
+};
+
+export const SAMPLE_INTEGRITY_COLORS: Record<string, string> = {
+  INTEGRA: "bg-green-100 text-green-700",
+  ANOMALIA: "bg-red-100 text-red-700",
+  ENVIADA_SUBCONTRATADO: "bg-blue-100 text-blue-700",
+};
+
+export const SAMPLE_DISPOSAL_LABELS: Record<string, string> = {
+  GUARDADA: "Guardada (Contraprova)",
+  DESCARTADA: "Descartada",
+  DEVOLVIDA: "Devolvida ao Cliente",
+  ENVIADA_SUBCONTRATADO: "Enviada para Subcontratado",
+};
+
+export const PRODUCTION_PROCESS_STATUS_LABELS: Record<string, string> = {
+  EM_ANDAMENTO: "Em Andamento",
+  AGUARDANDO_APROVACAO: "Aguardando Aprovação",
+  EMITIDO: "Emitido",
+  ENTREGUE: "Entregue",
+};
+
+export const PRODUCTION_PROCESS_STATUS_COLORS: Record<string, string> = {
+  EM_ANDAMENTO: "bg-blue-100 text-blue-700",
+  AGUARDANDO_APROVACAO: "bg-amber-100 text-amber-700",
+  EMITIDO: "bg-purple-100 text-purple-700",
+  ENTREGUE: "bg-green-100 text-green-700",
+};
+
+// Parâmetros por matriz (CONAMA 506/2024, CONAMA 382/436, NBR 10151) usados
+// na Análise Crítica de Pedidos para seleção dinâmica Campo vs. Laboratório.
+export const MATRIX_PARAMETER_PRESETS: Record<string, string[]> = {
+  EMISSOES_ATMOSFERICAS: ["PTS", "MP10", "MP2,5", "SO2", "NOx", "O3", "CO", "Pb", "HCl", "Metais", "O2", "CO2"],
+  QUALIDADE_AR: ["PTS", "MP10", "MP2,5", "SO2", "NO2", "O3", "CO", "Pb"],
+  RUIDO_AMBIENTAL: ["LAeq", "L10", "L90", "LAFmax", "LAFmin"],
+};

@@ -31,7 +31,10 @@ export type PermissionKey =
   | "workflow_sgq.manage"
   | "workflow_equipamentos.view"
   | "workflow_equipamentos.manage"
-  | "workflow_equipamentos.verify";
+  | "workflow_equipamentos.verify"
+  | "workflow_processo_produtivo.view"
+  | "workflow_processo_produtivo.manage"
+  | "workflow_processo_produtivo.collect";
 
 export const PERMISSIONS: { key: PermissionKey; description: string; module: string }[] = [
   { key: "company.view", description: "Visualizar dados da empresa", module: "Empresa" },
@@ -70,6 +73,9 @@ export const PERMISSIONS: { key: PermissionKey; description: string; module: str
   { key: "workflow_equipamentos.view", description: "Visualizar o WorkFlow (Equipamentos)", module: "WorkFlow" },
   { key: "workflow_equipamentos.manage", description: "Cadastrar/editar/aprovar equipamentos, calibrações, manutenções e programa de calibração", module: "WorkFlow" },
   { key: "workflow_equipamentos.verify", description: "Registrar Verificações Intermediárias de equipamentos (Técnicos/Estagiários)", module: "WorkFlow" },
+  { key: "workflow_processo_produtivo.view", description: "Visualizar o WorkFlow (Processo Produtivo)", module: "WorkFlow" },
+  { key: "workflow_processo_produtivo.manage", description: "Aprovar análises críticas de pedidos, validar cálculos e assinar Relatórios Finais", module: "WorkFlow" },
+  { key: "workflow_processo_produtivo.collect", description: "Preencher coletas de campo, recepção de amostras e dados laboratoriais (Técnicos/Estagiários)", module: "WorkFlow" },
 ];
 
 export const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

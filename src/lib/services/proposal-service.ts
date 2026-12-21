@@ -11,6 +11,7 @@ import {
   type ProposalStatusValue,
 } from "@/lib/proposal-logic";
 import type { CreateProposalInput } from "@/lib/validations/proposal";
+import { nextYearlyWorkflowCode } from "@/lib/services/workflow-codes";
 
 type TxClient = Prisma.TransactionClient;
 
@@ -262,7 +263,7 @@ export async function createProposalRevision(userId: string, proposalId: string)
 }
 
 export async function changeProposalStatus(userId: string, proposalId: string, newStatus: ProposalStatusValue) {
-  const proposal = await prisma.proposal.findUnique({ where: { id: proposalId } });
+  const proposal = await prisma.proposal.findUnique({ where: { id: proposalId }, include: { matrices: true } });
   if (!proposal) throw new ApiError("Proposta não encontrada.", 404);
   if (proposal.supersededAt) {
     throw new ApiError("Esta revisão foi substituída e não pode ter o status alterado.", 409);
@@ -286,6 +287,33 @@ export async function changeProposalStatus(userId: string, proposalId: string, n
       },
       tx,
     );
+
+    // WorkFlow — Processo Produtivo (Item 7.1): ao aprovar o orçamento, gera
+    // automaticamente 1 Ordem de Serviço por matriz contratada, entrando na
+    // fila de Análise Crítica de Pedidos. Protegido contra duplicação caso a
+    // proposta seja reaprovada (ex.: reaberta e aprovada novamente).
+    if (newStatus === "APROVADA" && proposal.matrices.length > 0) {
+      const existingCount = await tx.serviceOrder.count({ where: { proposalId } });
+      if (existingCount === 0) {
+        const year = new Date().getFullYear();
+        for (const { matrix } of proposal.matrices) {
+          const code = await nextYearlyWorkflowCode(tx, "OS", year);
+          const serviceOrder = await tx.serviceOrder.create({
+            data: { code, year, proposalId, matrix, createdById: userId },
+          });
+          await writeAuditLog(
+            {
+              userId,
+              action: "CREATE",
+              entityType: "ServiceOrder",
+              entityId: serviceOrder.id,
+              description: `Ordem de Serviço ${code} gerada automaticamente a partir da proposta ${proposal.code} aprovada (matriz: ${matrix}).`,
+            },
+            tx,
+          );
+        }
+      }
+    }
 
     return result;
   });

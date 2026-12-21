@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePagePermission } from "@/lib/guards";
 import { hasPermission, hasAnyPermission } from "@/lib/permissions";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { WorkflowMainTabs, SgqSubTabs, EquipamentosSubTabs } from "@/components/workflow/WorkflowNav";
+import { WorkflowMainTabs, SgqSubTabs, EquipamentosSubTabs, ProcessoProdutivoSubTabs } from "@/components/workflow/WorkflowNav";
 import { QualityDocumentsPanel } from "@/components/workflow/sgq/QualityDocumentsPanel";
 import { ExternalDocumentsPanel } from "@/components/workflow/sgq/ExternalDocumentsPanel";
 import { AuditsPanel } from "@/components/workflow/sgq/AuditsPanel";
@@ -19,6 +19,10 @@ import { CalibrationsPanel } from "@/components/workflow/equipamentos/Calibratio
 import { IntermediateVerificationsPanel } from "@/components/workflow/equipamentos/IntermediateVerificationsPanel";
 import { MaintenancePanel } from "@/components/workflow/equipamentos/MaintenancePanel";
 import { CalibrationProgramPanel } from "@/components/workflow/equipamentos/CalibrationProgramPanel";
+import { ServiceOrdersPanel } from "@/components/workflow/processo-produtivo/ServiceOrdersPanel";
+import { FieldCollectionsPanel } from "@/components/workflow/processo-produtivo/FieldCollectionsPanel";
+import { SamplesPanel } from "@/components/workflow/processo-produtivo/SamplesPanel";
+import { ProductionProcessesPanel } from "@/components/workflow/processo-produtivo/ProductionProcessesPanel";
 
 export default async function WorkflowPage({ searchParams }: { searchParams: { tab?: string; sub?: string; q?: string } }) {
   const session = await requirePagePermission([
@@ -27,12 +31,17 @@ export default async function WorkflowPage({ searchParams }: { searchParams: { t
     "workflow_equipamentos.view",
     "workflow_equipamentos.manage",
     "workflow_equipamentos.verify",
+    "workflow_processo_produtivo.view",
+    "workflow_processo_produtivo.manage",
+    "workflow_processo_produtivo.collect",
   ]);
   const canManage = hasPermission(session.user.permissions, "workflow_sgq.manage");
   const canManageEquipamentos = hasPermission(session.user.permissions, "workflow_equipamentos.manage");
   const canRegisterVerification = hasAnyPermission(session.user.permissions, ["workflow_equipamentos.manage", "workflow_equipamentos.verify"]);
+  const canManageProcessoProdutivo = hasPermission(session.user.permissions, "workflow_processo_produtivo.manage");
+  const canEditProcessoProdutivo = hasAnyPermission(session.user.permissions, ["workflow_processo_produtivo.manage", "workflow_processo_produtivo.collect"]);
   const tab = searchParams.tab === "equipamentos" || searchParams.tab === "processo-produtivo" ? searchParams.tab : "sgq";
-  const sub = searchParams.sub ?? (tab === "equipamentos" ? "registro" : "lista-mestra");
+  const sub = searchParams.sub ?? (tab === "equipamentos" ? "registro" : tab === "processo-produtivo" ? "analise-critica" : "lista-mestra");
   const q = searchParams.q?.trim();
 
   if (tab === "equipamentos") {
@@ -120,19 +129,109 @@ export default async function WorkflowPage({ searchParams }: { searchParams: { t
     );
   }
 
+  if (tab === "processo-produtivo") {
+    const technicianOptions = await prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+    const equipmentOptions = await prisma.equipment.findMany({ select: { id: true, code: true, name: true }, orderBy: { code: "asc" } });
+
+    return (
+      <div>
+        <PageHeader title="WorkFlow" description="Gestão da Qualidade, Equipamentos e Processo Produtivo — ISO/IEC 17025." />
+        <WorkflowMainTabs active={tab} />
+        <ProcessoProdutivoSubTabs active={sub} />
+
+        {sub === "analise-critica" && (
+          <ServiceOrdersPanel
+            serviceOrders={await prisma.serviceOrder.findMany({
+              where: q
+                ? {
+                    OR: [
+                      { code: { contains: q, mode: "insensitive" as const } },
+                      { proposal: { code: { contains: q, mode: "insensitive" as const } } },
+                      { proposal: { client: { corporateName: { contains: q, mode: "insensitive" as const } } } },
+                    ],
+                  }
+                : {},
+              include: { proposal: { select: { code: true, client: { select: { corporateName: true, tradeName: true } } } }, analyzedBy: { select: { name: true } } },
+              orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+            })}
+            canManage={canManageProcessoProdutivo}
+          />
+        )}
+        {sub === "coleta" && (
+          <FieldCollectionsPanel
+            fieldCollections={await prisma.fieldCollection.findMany({
+              where: q
+                ? {
+                    OR: [
+                      { code: { contains: q, mode: "insensitive" as const } },
+                      { pointLabel: { contains: q, mode: "insensitive" as const } },
+                      { serviceOrder: { code: { contains: q, mode: "insensitive" as const } } },
+                    ],
+                  }
+                : {},
+              include: {
+                serviceOrder: { select: { code: true, matrix: true, proposal: { select: { client: { select: { corporateName: true } } } } } },
+                technician: { select: { name: true } },
+                samples: { select: { id: true } },
+              },
+              orderBy: { scheduledAt: "asc" },
+            })}
+            technicians={technicianOptions}
+            equipments={equipmentOptions}
+            canEdit={canEditProcessoProdutivo}
+          />
+        )}
+        {sub === "recepcao-amostras" && (
+          <SamplesPanel
+            samples={await prisma.sample.findMany({
+              where: q
+                ? {
+                    OR: [
+                      { code: { contains: q, mode: "insensitive" as const } },
+                      { parameterLabel: { contains: q, mode: "insensitive" as const } },
+                      { fieldCollection: { code: { contains: q, mode: "insensitive" as const } } },
+                    ],
+                  }
+                : {},
+              include: {
+                fieldCollection: {
+                  select: { code: true, pointLabel: true, serviceOrder: { select: { code: true, proposal: { select: { client: { select: { corporateName: true } } } } } } },
+                },
+              },
+              orderBy: { code: "asc" },
+            })}
+            canEdit={canEditProcessoProdutivo}
+          />
+        )}
+        {sub === "ensaios-relatorio" && (
+          <ProductionProcessesPanel
+            productionProcesses={await prisma.productionProcess.findMany({
+              where: q
+                ? {
+                    OR: [
+                      { code: { contains: q, mode: "insensitive" as const } },
+                      { serviceOrder: { code: { contains: q, mode: "insensitive" as const } } },
+                      { serviceOrder: { proposal: { client: { corporateName: { contains: q, mode: "insensitive" as const } } } } },
+                    ],
+                  }
+                : {},
+              include: { serviceOrder: { select: { code: true, matrix: true, proposal: { select: { code: true, client: { select: { corporateName: true } } } } } } },
+              orderBy: { createdAt: "desc" },
+            })}
+            canManage={canManageProcessoProdutivo}
+            canEdit={canEditProcessoProdutivo}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader title="WorkFlow" description="Gestão da Qualidade, Equipamentos e Processo Produtivo — ISO/IEC 17025." />
       <WorkflowMainTabs active={tab} />
 
-      {tab !== "sgq" ? (
-        <div className="card p-10 text-center">
-          <p className="text-sm font-medium text-gray-700">Módulo em construção</p>
-          <p className="text-sm text-gray-500 mt-1">Processo Produtivo será implementado na próxima etapa, após a validação de Equipamentos.</p>
-        </div>
-      ) : (
-        <>
-          <SgqSubTabs active={sub} />
+      <SgqSubTabs active={sub} />
           {sub === "lista-mestra" && (
             <QualityDocumentsPanel
               documents={await prisma.qualityDocument.findMany({
@@ -256,8 +355,6 @@ export default async function WorkflowPage({ searchParams }: { searchParams: { t
               canManage={canManage}
             />
           )}
-        </>
-      )}
     </div>
   );
 }
