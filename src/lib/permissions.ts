@@ -28,7 +28,10 @@ export type PermissionKey =
   | "settings.manage"
   | "audit.view"
   | "workflow_sgq.view"
-  | "workflow_sgq.manage";
+  | "workflow_sgq.manage"
+  | "workflow_equipamentos.view"
+  | "workflow_equipamentos.manage"
+  | "workflow_equipamentos.verify";
 
 export const PERMISSIONS: { key: PermissionKey; description: string; module: string }[] = [
   { key: "company.view", description: "Visualizar dados da empresa", module: "Empresa" },
@@ -64,6 +67,9 @@ export const PERMISSIONS: { key: PermissionKey; description: string; module: str
 
   { key: "workflow_sgq.view", description: "Visualizar o WorkFlow (Gestão da Qualidade - SGQ)", module: "WorkFlow" },
   { key: "workflow_sgq.manage", description: "Cadastrar/editar registros do SGQ (documentos, auditorias, ações corretivas, etc.)", module: "WorkFlow" },
+  { key: "workflow_equipamentos.view", description: "Visualizar o WorkFlow (Equipamentos)", module: "WorkFlow" },
+  { key: "workflow_equipamentos.manage", description: "Cadastrar/editar/aprovar equipamentos, calibrações, manutenções e programa de calibração", module: "WorkFlow" },
+  { key: "workflow_equipamentos.verify", description: "Registrar Verificações Intermediárias de equipamentos (Técnicos/Estagiários)", module: "WorkFlow" },
 ];
 
 export const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

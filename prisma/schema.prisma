@@ -128,6 +128,12 @@ model User {
   backupLogs                        BackupLog[]
   restorationTests                  RestorationTest[]
 
+  equipmentsCreated                 Equipment[]
+  equipmentCalibrationsCreated      EquipmentCalibration[]
+  intermediateVerificationsCreated  IntermediateVerification[]
+  equipmentMaintenancesCreated      EquipmentMaintenance[]
+  calibrationProgramReviewsCreated  CalibrationProgramReview[]
+
   @@map("users")
 }
 
@@ -220,6 +226,9 @@ model Employee {
   auditProgramsLed        AuditProgram[]
   trainingRecords         TrainingRecord[]
   personnelAuthorizations PersonnelAuthorization[]
+
+  intermediateVerifications IntermediateVerification[]
+  calibrationProgramReviews CalibrationProgramReview[]
 
   @@map("employees")
 }
@@ -1557,4 +1566,190 @@ model RestorationTest {
   responsible User?     @relation(fields: [responsibleId], references: [id])
 
   @@map("restoration_tests")
+}
+
+// =========================================================================
+// WORKFLOW — EQUIPAMENTOS — ISO/IEC 17025
+// =========================================================================
+
+enum EquipmentCategory {
+  EQUIPAMENTO
+  PADRAO_REFERENCIA
+  MATERIAL_REFERENCIA_CERTIFICADO
+  SOFTWARE
+}
+
+enum EquipmentLocation {
+  CAMPO
+  LABORATORIO
+  CAMPO_LABORATORIO
+}
+
+enum EquipmentStatus {
+  EM_USO
+  APTO
+  EM_MANUTENCAO
+  EM_CALIBRACAO
+  FORA_DE_USO
+}
+
+model Equipment {
+  id                  String            @id @default(cuid())
+  code                String            @unique // digitado pelo usuário (ex: BAL-01) — alerta se já existir
+  name                String
+  category            EquipmentCategory
+  manufacturer        String?
+  model               String?
+  serialNumber        String?
+  location            EquipmentLocation
+  measuringRange      String? // faixa de medição/capacidade
+  resolution          String? // resolução/exatidão
+  receivedAt          DateTime? // data de recebimento/colocação em serviço
+  manualStorageKey    String?
+  manualFileName      String?
+  manualMimeType      String?
+  procedureReference  String? // instrução de operação (POP vinculado) — referência livre
+  photoStorageKey     String?
+  photoFileName       String?
+  photoMimeType       String?
+  status              EquipmentStatus   @default(EM_USO)
+  nextCalibrationAt   DateTime? // cache da próxima calibração, atualizado a cada novo certificado
+  createdById         String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  createdBy     User?                        @relation(fields: [createdById], references: [id])
+  calibrations  EquipmentCalibration[]
+  verifications IntermediateVerification[]
+  maintenances  EquipmentMaintenance[]
+
+  @@map("equipments")
+}
+
+enum CalibrationOpinion {
+  APROVADO
+  APROVADO_COM_RESTRICAO
+  REPROVADO_INTERDITAR
+}
+
+model EquipmentCalibration {
+  id                         String             @id @default(cuid())
+  equipmentId                String
+  certificateNumber          String // Nº do certificado emitido pelo laboratório calibrador
+  calibratingLab             String
+  accreditedRbc               Boolean            @default(false) // acreditado RBC/ISO 17025
+  calibrationDate             DateTime
+  frequencyMonths             Int
+  nextCalibrationAt           DateTime // calculada: calibrationDate + frequencyMonths
+  ema                          String? // erro máximo admissível
+  maxErrorFound                String? // maior erro + incerteza encontrada no certificado
+  correctionFactorApplicable   Boolean            @default(false)
+  correctionFactorValue        String?
+  certificateStorageKey        String?
+  certificateFileName          String?
+  certificateMimeType          String?
+  opinion                      CalibrationOpinion // parecer da análise crítica
+  createdById                  String?
+  createdAt                    DateTime           @default(now())
+  updatedAt                    DateTime           @updatedAt
+
+  equipment Equipment @relation(fields: [equipmentId], references: [id])
+  createdBy User?     @relation(fields: [createdById], references: [id])
+
+  @@map("equipment_calibrations")
+}
+
+enum VerificationResult {
+  CONFORME
+  NAO_CONFORME
+}
+
+model IntermediateVerification {
+  id                 String              @id @default(cuid())
+  code               String              @unique // VER-XX/AA
+  equipmentId        String
+  performedAt        DateTime
+  standardUsed       String? // padrão/MRC utilizado
+  nominalValue       Float
+  readValue          Float
+  difference         Float // calculada: readValue - nominalValue
+  acceptanceCriteria Float // magnitude da tolerância (ex: 0.5)
+  unit               String? // unidade de exibição (ex: °C, g)
+  result             VerificationResult // calculado: |difference| <= acceptanceCriteria
+  responsibleId      String?
+  maintenanceId      String? // vincula a uma manutenção que exigia verificação interna pós-serviço
+  createdById        String?
+  createdAt          DateTime            @default(now())
+
+  equipment   Equipment             @relation(fields: [equipmentId], references: [id])
+  responsible Employee?             @relation(fields: [responsibleId], references: [id])
+  maintenance EquipmentMaintenance? @relation(fields: [maintenanceId], references: [id])
+  createdBy   User?                 @relation(fields: [createdById], references: [id])
+
+  @@map("intermediate_verifications")
+}
+
+enum MaintenanceType {
+  PREVENTIVA
+  CORRETIVA
+}
+
+enum MaintenanceExecutor {
+  INTERNO
+  EMPRESA_TERCEIRIZADA
+}
+
+enum MaintenancePostCheck {
+  NAO_EXIGE
+  EXIGE_VERIFICACAO_INTERNA
+  EXIGE_NOVA_CALIBRACAO
+}
+
+enum MaintenanceStatus {
+  PROGRAMADA
+  EM_ANDAMENTO
+  CONCLUIDA
+  ATRASADA
+}
+
+model EquipmentMaintenance {
+  id                     String               @id @default(cuid())
+  code                   String               @unique // MAN-XX/AA
+  equipmentId            String
+  type                   MaintenanceType
+  scheduledAt            DateTime?
+  performedAt            DateTime?
+  description            String // descrição do serviço/problema
+  executor               MaintenanceExecutor  @default(INTERNO)
+  executorName           String? // nome da equipe interna ou empresa terceirizada
+  serviceOrderStorageKey String?
+  serviceOrderFileName   String?
+  serviceOrderMimeType   String?
+  postCheck              MaintenancePostCheck @default(NAO_EXIGE)
+  status                 MaintenanceStatus    @default(PROGRAMADA)
+  createdById            String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  equipment     Equipment                  @relation(fields: [equipmentId], references: [id])
+  createdBy     User?                      @relation(fields: [createdById], references: [id])
+  verifications IntermediateVerification[]
+
+  @@map("equipment_maintenances")
+}
+
+model CalibrationProgramReview {
+  id          String   @id @default(cuid())
+  year        Int      @unique
+  opinion     String
+  reviewerId  String?
+  reviewedAt  DateTime
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reviewer  Employee? @relation(fields: [reviewerId], references: [id])
+  createdBy User?     @relation(fields: [createdById], references: [id])
+
+  @@map("calibration_program_reviews")
 }

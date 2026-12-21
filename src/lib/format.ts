@@ -309,3 +309,100 @@ export const RESTORATION_TEST_RESULT_LABELS: Record<string, string> = {
   INTEGRO: "Íntegro",
   FALHA: "Falha",
 };
+
+// =========================================================================
+// WORKFLOW — EQUIPAMENTOS
+// =========================================================================
+
+export const EQUIPMENT_CATEGORY_LABELS: Record<string, string> = {
+  EQUIPAMENTO: "Equipamento",
+  PADRAO_REFERENCIA: "Padrão de Referência",
+  MATERIAL_REFERENCIA_CERTIFICADO: "Material de Referência Certificado (MRC)",
+  SOFTWARE: "Software",
+};
+
+export const EQUIPMENT_LOCATION_LABELS: Record<string, string> = {
+  CAMPO: "Campo",
+  LABORATORIO: "Laboratório",
+  CAMPO_LABORATORIO: "Campo / Laboratório",
+};
+
+export const EQUIPMENT_STATUS_LABELS: Record<string, string> = {
+  EM_USO: "Em Uso",
+  APTO: "Apto",
+  EM_MANUTENCAO: "Em Manutenção",
+  EM_CALIBRACAO: "Em Calibração",
+  FORA_DE_USO: "Fora de Uso (Interditado)",
+};
+
+export const EQUIPMENT_STATUS_COLORS: Record<string, string> = {
+  EM_USO: "bg-green-100 text-green-700",
+  APTO: "bg-green-100 text-green-700",
+  EM_MANUTENCAO: "bg-amber-100 text-amber-700",
+  EM_CALIBRACAO: "bg-amber-100 text-amber-700",
+  FORA_DE_USO: "bg-red-100 text-red-700",
+};
+
+export const CALIBRATION_OPINION_LABELS: Record<string, string> = {
+  APROVADO: "Aprovado para Uso",
+  APROVADO_COM_RESTRICAO: "Aprovado com Restrição / Fator de Correção",
+  REPROVADO_INTERDITAR: "Reprovado — Interditar",
+};
+
+export const CALIBRATION_OPINION_COLORS: Record<string, string> = {
+  APROVADO: "bg-green-100 text-green-700",
+  APROVADO_COM_RESTRICAO: "bg-amber-100 text-amber-700",
+  REPROVADO_INTERDITAR: "bg-red-100 text-red-700",
+};
+
+export const VERIFICATION_RESULT_LABELS: Record<string, string> = {
+  CONFORME: "Conforme",
+  NAO_CONFORME: "Não Conforme",
+};
+
+export const VERIFICATION_RESULT_COLORS: Record<string, string> = {
+  CONFORME: "bg-green-100 text-green-700",
+  NAO_CONFORME: "bg-red-100 text-red-700",
+};
+
+export const MAINTENANCE_TYPE_LABELS: Record<string, string> = {
+  PREVENTIVA: "Preventiva",
+  CORRETIVA: "Corretiva",
+};
+
+export const MAINTENANCE_EXECUTOR_LABELS: Record<string, string> = {
+  INTERNO: "Equipe Interna",
+  EMPRESA_TERCEIRIZADA: "Empresa Terceirizada",
+};
+
+export const MAINTENANCE_POST_CHECK_LABELS: Record<string, string> = {
+  NAO_EXIGE: "Não exige (liberar equipamento)",
+  EXIGE_VERIFICACAO_INTERNA: "Exige Verificação Interna",
+  EXIGE_NOVA_CALIBRACAO: "Exige Nova Calibração",
+};
+
+export const MAINTENANCE_STATUS_LABELS: Record<string, string> = {
+  PROGRAMADA: "Programada",
+  EM_ANDAMENTO: "Em Andamento",
+  CONCLUIDA: "Concluída",
+  ATRASADA: "Atrasada",
+};
+
+export const MAINTENANCE_STATUS_COLORS: Record<string, string> = {
+  PROGRAMADA: "bg-blue-100 text-blue-700",
+  EM_ANDAMENTO: "bg-amber-100 text-amber-700",
+  CONCLUIDA: "bg-green-100 text-green-700",
+  ATRASADA: "bg-red-100 text-red-700",
+};
+
+// Situação de prazo de calibração para o Programa de Calibração (cálculo
+// automático a partir de nextCalibrationAt do último certificado aprovado).
+export function calibrationDeadlineStatus(nextCalibrationAt: Date | string | null): { label: string; color: string } {
+  if (!nextCalibrationAt) return { label: "Não Calibrado", color: "bg-gray-100 text-gray-600" };
+  const next = new Date(nextCalibrationAt);
+  const now = new Date();
+  const diffDays = Math.ceil((next.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { label: "Vencido (Atrasado)", color: "bg-red-100 text-red-700" };
+  if (diffDays <= 30) return { label: `Vence em ${diffDays} dias`, color: "bg-amber-100 text-amber-700" };
+  return { label: "No Prazo", color: "bg-green-100 text-green-700" };
+}

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import clsx from "clsx";
 
-// Abas principais do WorkFlow. Equipamentos e Processo Produtivo ficam
-// marcadas como "em construção" até serem implementadas (Fase 2 e Fase 3).
+// Abas principais do WorkFlow. Processo Produtivo fica marcada como
+// "em construção" até ser implementada (Fase 3).
 export const WORKFLOW_MAIN_TABS = [
   { value: "sgq", label: "Gestão da Qualidade (SGQ)", enabled: true },
-  { value: "equipamentos", label: "Equipamentos", enabled: false },
+  { value: "equipamentos", label: "Equipamentos", enabled: true },
   { value: "processo-produtivo", label: "Processo Produtivo", enabled: false },
 ] as const;
 
@@ -54,6 +54,33 @@ export function SgqSubTabs({ active }: { active: string }) {
         <Link
           key={tab.value}
           href={`/workflow?tab=sgq&sub=${tab.value}`}
+          className={clsx(
+            "px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors",
+            active === tab.value ? "bg-brand-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200",
+          )}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export const EQUIPAMENTOS_SUB_TABS = [
+  { value: "registro", label: "Registro de Equipamentos" },
+  { value: "calibracao", label: "Calibração e Análise Crítica" },
+  { value: "verificacao", label: "Verificação Intermediária" },
+  { value: "manutencao", label: "Manutenção" },
+  { value: "programa-calibracao", label: "Programa de Calibração" },
+] as const;
+
+export function EquipamentosSubTabs({ active }: { active: string }) {
+  return (
+    <div className="flex gap-1.5 flex-wrap mb-5">
+      {EQUIPAMENTOS_SUB_TABS.map((tab) => (
+        <Link
+          key={tab.value}
+          href={`/workflow?tab=equipamentos&sub=${tab.value}`}
           className={clsx(
             "px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors",
             active === tab.value ? "bg-brand-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200",

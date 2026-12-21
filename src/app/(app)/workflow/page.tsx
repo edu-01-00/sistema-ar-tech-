@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requirePagePermission } from "@/lib/guards";
-import { hasPermission } from "@/lib/permissions";
+import { hasPermission, hasAnyPermission } from "@/lib/permissions";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { WorkflowMainTabs, SgqSubTabs } from "@/components/workflow/WorkflowNav";
+import { WorkflowMainTabs, SgqSubTabs, EquipamentosSubTabs } from "@/components/workflow/WorkflowNav";
 import { QualityDocumentsPanel } from "@/components/workflow/sgq/QualityDocumentsPanel";
 import { ExternalDocumentsPanel } from "@/components/workflow/sgq/ExternalDocumentsPanel";
 import { AuditsPanel } from "@/components/workflow/sgq/AuditsPanel";
@@ -14,13 +14,111 @@ import { NonConformingWorksPanel } from "@/components/workflow/sgq/NonConforming
 import { CorrectiveActionsPanel } from "@/components/workflow/sgq/CorrectiveActionsPanel";
 import { RiskOpportunitiesPanel } from "@/components/workflow/sgq/RiskOpportunitiesPanel";
 import { BackupsPanel } from "@/components/workflow/sgq/BackupsPanel";
+import { EquipmentsPanel } from "@/components/workflow/equipamentos/EquipmentsPanel";
+import { CalibrationsPanel } from "@/components/workflow/equipamentos/CalibrationsPanel";
+import { IntermediateVerificationsPanel } from "@/components/workflow/equipamentos/IntermediateVerificationsPanel";
+import { MaintenancePanel } from "@/components/workflow/equipamentos/MaintenancePanel";
+import { CalibrationProgramPanel } from "@/components/workflow/equipamentos/CalibrationProgramPanel";
 
 export default async function WorkflowPage({ searchParams }: { searchParams: { tab?: string; sub?: string; q?: string } }) {
-  const session = await requirePagePermission(["workflow_sgq.view", "workflow_sgq.manage"]);
+  const session = await requirePagePermission([
+    "workflow_sgq.view",
+    "workflow_sgq.manage",
+    "workflow_equipamentos.view",
+    "workflow_equipamentos.manage",
+    "workflow_equipamentos.verify",
+  ]);
   const canManage = hasPermission(session.user.permissions, "workflow_sgq.manage");
+  const canManageEquipamentos = hasPermission(session.user.permissions, "workflow_equipamentos.manage");
+  const canRegisterVerification = hasAnyPermission(session.user.permissions, ["workflow_equipamentos.manage", "workflow_equipamentos.verify"]);
   const tab = searchParams.tab === "equipamentos" || searchParams.tab === "processo-produtivo" ? searchParams.tab : "sgq";
-  const sub = searchParams.sub ?? "lista-mestra";
+  const sub = searchParams.sub ?? (tab === "equipamentos" ? "registro" : "lista-mestra");
   const q = searchParams.q?.trim();
+
+  if (tab === "equipamentos") {
+    const equipmentOptions = await prisma.equipment.findMany({ select: { id: true, code: true, name: true }, orderBy: { code: "asc" } });
+    const employeeOptions = await prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+
+    return (
+      <div>
+        <PageHeader title="WorkFlow" description="Gestão da Qualidade, Equipamentos e Processo Produtivo — ISO/IEC 17025." />
+        <WorkflowMainTabs active={tab} />
+        <EquipamentosSubTabs active={sub} />
+
+        {sub === "registro" && (
+          <EquipmentsPanel
+            equipments={await prisma.equipment.findMany({
+              where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { name: { contains: q, mode: "insensitive" as const } }] } : {},
+              orderBy: { code: "asc" },
+            })}
+            canManage={canManageEquipamentos}
+          />
+        )}
+        {sub === "calibracao" && (
+          <CalibrationsPanel
+            calibrations={await prisma.equipmentCalibration.findMany({
+              where: q
+                ? { OR: [{ certificateNumber: { contains: q, mode: "insensitive" as const } }, { equipment: { code: { contains: q, mode: "insensitive" as const } } }] }
+                : {},
+              include: { equipment: { select: { code: true, name: true } } },
+              orderBy: { calibrationDate: "desc" },
+            })}
+            equipments={equipmentOptions}
+            canManage={canManageEquipamentos}
+            canOpenTnc={canManage}
+          />
+        )}
+        {sub === "verificacao" && (
+          <IntermediateVerificationsPanel
+            verifications={await prisma.intermediateVerification.findMany({
+              where: q
+                ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { equipment: { code: { contains: q, mode: "insensitive" as const } } }] }
+                : {},
+              include: { equipment: { select: { id: true, code: true, name: true } }, responsible: { select: { name: true } } },
+              orderBy: { performedAt: "desc" },
+            })}
+            equipments={equipmentOptions}
+            employees={employeeOptions}
+            canRegister={canRegisterVerification}
+            canOpenTnc={canManage}
+          />
+        )}
+        {sub === "manutencao" && (
+          <MaintenancePanel
+            maintenances={await prisma.equipmentMaintenance.findMany({
+              where: q
+                ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { equipment: { code: { contains: q, mode: "insensitive" as const } } }] }
+                : {},
+              include: { equipment: { select: { code: true, name: true } } },
+              orderBy: { createdAt: "desc" },
+            })}
+            equipments={equipmentOptions}
+            canManage={canManageEquipamentos}
+          />
+        )}
+        {sub === "programa-calibracao" && (
+          <CalibrationProgramPanel
+            program={(
+              await prisma.equipment.findMany({
+                include: { calibrations: { orderBy: { calibrationDate: "desc" }, take: 1 } },
+                orderBy: { code: "asc" },
+              })
+            ).map((e) => ({
+              id: e.id,
+              code: e.code,
+              name: e.name,
+              location: e.location,
+              lastCalibrationAt: e.calibrations[0]?.calibrationDate ?? null,
+              nextCalibrationAt: e.nextCalibrationAt,
+              status: e.status,
+            }))}
+            employees={employeeOptions}
+            canManage={canManageEquipamentos}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -30,9 +128,7 @@ export default async function WorkflowPage({ searchParams }: { searchParams: { t
       {tab !== "sgq" ? (
         <div className="card p-10 text-center">
           <p className="text-sm font-medium text-gray-700">Módulo em construção</p>
-          <p className="text-sm text-gray-500 mt-1">
-            {tab === "equipamentos" ? "Equipamentos" : "Processo Produtivo"} será implementado nas próximas etapas, após a validação do SGQ.
-          </p>
+          <p className="text-sm text-gray-500 mt-1">Processo Produtivo será implementado na próxima etapa, após a validação de Equipamentos.</p>
         </div>
       ) : (
         <>
