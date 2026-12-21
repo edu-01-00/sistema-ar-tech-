@@ -19,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/legislacao", label: "Legislação", permissions: ["legislations.view", "legislations.manage"] },
   { href: "/clientes", label: "Clientes", permissions: ["clients.view", "clients.manage"] },
   { href: "/propostas", label: "Propostas Comerciais", permissions: ["proposals.view", "proposals.manage"] },
+  { href: "/workflow", label: "WorkFlow", permissions: ["workflow_sgq.view", "workflow_sgq.manage"] },
   { href: "/configuracoes", label: "Configurações", permissions: ["users.manage", "roles.manage", "settings.manage", "audit.view"] },
 ];
 

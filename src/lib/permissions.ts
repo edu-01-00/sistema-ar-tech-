@@ -26,7 +26,9 @@ export type PermissionKey =
   | "proposals.manage"
   | "proposals.status.change"
   | "settings.manage"
-  | "audit.view";
+  | "audit.view"
+  | "workflow_sgq.view"
+  | "workflow_sgq.manage";
 
 export const PERMISSIONS: { key: PermissionKey; description: string; module: string }[] = [
   { key: "company.view", description: "Visualizar dados da empresa", module: "Empresa" },
@@ -59,6 +61,9 @@ export const PERMISSIONS: { key: PermissionKey; description: string; module: str
   { key: "proposals.view", description: "Visualizar propostas", module: "Propostas" },
   { key: "proposals.manage", description: "Criar, editar e revisar propostas", module: "Propostas" },
   { key: "proposals.status.change", description: "Alterar status das propostas", module: "Propostas" },
+
+  { key: "workflow_sgq.view", description: "Visualizar o WorkFlow (Gestão da Qualidade - SGQ)", module: "WorkFlow" },
+  { key: "workflow_sgq.manage", description: "Cadastrar/editar registros do SGQ (documentos, auditorias, ações corretivas, etc.)", module: "WorkFlow" },
 ];
 
 export const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

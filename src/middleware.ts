@@ -11,6 +11,8 @@ export default withAuth({
 
 export const config = {
   matcher: [
-    "/((?!login|api/auth|_next/static|_next/image|favicon.ico).*)",
+    // pesquisa-satisfacao/api/public: link público enviado ao cliente para
+    // responder a Pesquisa de Satisfação — não exige sessão autenticada.
+    "/((?!login|pesquisa-satisfacao|api/auth|api/public|api/cron|_next/static|_next/image|favicon.ico).*)",
   ],
 };

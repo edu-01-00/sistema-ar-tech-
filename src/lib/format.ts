@@ -115,3 +115,197 @@ export const PROPOSAL_TEXT_CATEGORY_LABELS: Record<string, string> = {
   CONFIRMACAO_PROPOSTA: "Confirmação da Proposta / Dúvidas",
   OUTRAS_INFORMACOES: "Outras Informações",
 };
+
+// =========================================================================
+// WORKFLOW — GESTÃO DA QUALIDADE (SGQ)
+// =========================================================================
+
+export const QUALITY_DOCUMENT_TYPE_LABELS: Record<string, string> = {
+  MANUAL: "Manual",
+  PROCEDIMENTO: "Procedimento",
+  INSTRUCAO_TRABALHO: "Instrução de Trabalho",
+  FORMULARIO: "Formulário",
+  POLITICA: "Política",
+  OUTRO: "Outro",
+};
+
+export const QUALITY_DOCUMENT_STATUS_LABELS: Record<string, string> = {
+  VIGENTE: "Vigente",
+  OBSOLETO: "Obsoleto",
+};
+
+export const QUALITY_DOCUMENT_STATUS_COLORS: Record<string, string> = {
+  VIGENTE: "bg-green-100 text-green-700",
+  OBSOLETO: "bg-gray-200 text-gray-600",
+};
+
+export const AUDIT_AREA_LABELS: Record<string, string> = {
+  COLETA: "Coleta",
+  LABORATORIO: "Laboratório",
+};
+
+export const AUDIT_TYPE_LABELS: Record<string, string> = {
+  INTERNA: "Interna",
+  EXTERNA: "Externa",
+};
+
+export const AUDIT_PROGRAM_STATUS_LABELS: Record<string, string> = {
+  PLANEJADA: "Planejada",
+  REALIZADA: "Realizada",
+};
+
+export const AUDIT_PROGRAM_STATUS_COLORS: Record<string, string> = {
+  PLANEJADA: "bg-amber-100 text-amber-700",
+  REALIZADA: "bg-green-100 text-green-700",
+};
+
+export const AUDIT_FINDING_RESULT_LABELS: Record<string, string> = {
+  CONFORME: "Conforme",
+  NAO_CONFORME: "Não conforme",
+};
+
+export const PROFICIENCY_EVALUATION_LABELS: Record<string, string> = {
+  SATISFATORIO: "Satisfatório",
+  INSATISFATORIO: "Insatisfatório",
+};
+
+export const PROFICIENCY_EVALUATION_COLORS: Record<string, string> = {
+  SATISFATORIO: "bg-green-100 text-green-700",
+  INSATISFATORIO: "bg-red-100 text-red-700",
+};
+
+export const PERSONNEL_AUTHORIZATION_STATUS_LABELS: Record<string, string> = {
+  AUTORIZADO: "Autorizado",
+  EM_SUPERVISAO: "Em supervisão",
+};
+
+export const PERSONNEL_AUTHORIZATION_STATUS_COLORS: Record<string, string> = {
+  AUTORIZADO: "bg-green-100 text-green-700",
+  EM_SUPERVISAO: "bg-amber-100 text-amber-700",
+};
+
+export const SATISFACTION_SURVEY_STATUS_LABELS: Record<string, string> = {
+  PENDENTE_ENVIO: "Pendente de envio",
+  AGUARDANDO_RESPOSTA: "Aguardando resposta",
+  RESPONDIDA: "Respondida",
+};
+
+export const SATISFACTION_SURVEY_STATUS_COLORS: Record<string, string> = {
+  PENDENTE_ENVIO: "bg-gray-100 text-gray-700",
+  AGUARDANDO_RESPOSTA: "bg-amber-100 text-amber-700",
+  RESPONDIDA: "bg-green-100 text-green-700",
+};
+
+export const COMPLAINT_STATUS_LABELS: Record<string, string> = {
+  ABERTA: "Aberta",
+  EM_INVESTIGACAO: "Em investigação",
+  AGUARDANDO_RESPOSTA: "Aguardando resposta",
+  ENCERRADA: "Encerrada",
+};
+
+export const COMPLAINT_STATUS_COLORS: Record<string, string> = {
+  ABERTA: "bg-red-100 text-red-700",
+  EM_INVESTIGACAO: "bg-amber-100 text-amber-700",
+  AGUARDANDO_RESPOSTA: "bg-blue-100 text-blue-700",
+  ENCERRADA: "bg-gray-200 text-gray-600",
+};
+
+export const COMPLAINT_EVALUATION_LABELS: Record<string, string> = {
+  PROCEDENTE: "Procedente",
+  IMPROCEDENTE: "Improcedente",
+};
+
+export const NON_CONFORMING_WORK_STATUS_LABELS: Record<string, string> = {
+  ABERTO: "Aberto",
+  EM_AVALIACAO: "Em avaliação",
+  AGUARDANDO_ACAO_CORRETIVA: "Aguardando ação corretiva",
+  ENCERRADO: "Encerrado",
+};
+
+export const NON_CONFORMING_WORK_STATUS_COLORS: Record<string, string> = {
+  ABERTO: "bg-red-100 text-red-700",
+  EM_AVALIACAO: "bg-amber-100 text-amber-700",
+  AGUARDANDO_ACAO_CORRETIVA: "bg-blue-100 text-blue-700",
+  ENCERRADO: "bg-gray-200 text-gray-600",
+};
+
+export const NON_CONFORMITY_RECURRENCE_LABELS: Record<string, string> = {
+  CORRECAO_PONTUAL: "Apenas correção pontual",
+  REQUER_ACAO_CORRETIVA: "Requer ação corretiva",
+};
+
+export const CORRECTIVE_ACTION_STATUS_LABELS: Record<string, string> = {
+  ABERTA: "Aberta",
+  EM_ANALISE: "Em análise",
+  EM_EXECUCAO: "Em execução",
+  AGUARDANDO_VERIFICACAO_EFICACIA: "Aguardando verificação de eficácia",
+  ENCERRADA: "Encerrada",
+  ATRASADA: "Atrasada",
+};
+
+export const CORRECTIVE_ACTION_STATUS_COLORS: Record<string, string> = {
+  ABERTA: "bg-red-100 text-red-700",
+  EM_ANALISE: "bg-amber-100 text-amber-700",
+  EM_EXECUCAO: "bg-blue-100 text-blue-700",
+  AGUARDANDO_VERIFICACAO_EFICACIA: "bg-purple-100 text-purple-700",
+  ENCERRADA: "bg-gray-200 text-gray-600",
+  ATRASADA: "bg-red-100 text-red-800",
+};
+
+export const CORRECTIVE_ACTION_ORIGIN_LABELS: Record<string, string> = {
+  AUDITORIA: "Auditoria",
+  AVALIACAO_EXTERNA_CGCRE: "Avaliação Externa (CGCRE)",
+  TNC: "Trabalho Não Conforme",
+  RECLAMACAO: "Reclamação",
+  ENSAIO_PROFICIENCIA: "Ensaio de Proficiência",
+  GERENCIA: "Gerência",
+  OUTROS: "Outros",
+};
+
+export const CORRECTIVE_ACTION_EFFECTIVENESS_LABELS: Record<string, string> = {
+  EFICAZ: "Eficaz",
+  NAO_EFICAZ: "Não eficaz",
+};
+
+export const RISK_OPPORTUNITY_TYPE_LABELS: Record<string, string> = {
+  RISCO: "Risco",
+  OPORTUNIDADE: "Oportunidade",
+};
+
+export const RISK_AREA_LABELS: Record<string, string> = {
+  IMPARCIALIDADE: "Imparcialidade",
+  COLETA_CAMPO: "Coleta em Campo",
+  LABORATORIO_FISICO_QUIMICO: "Laboratório Físico-Químico",
+  SISTEMA_GESTAO: "Sistema de Gestão (SGQ)",
+};
+
+export function riskCriticality(probability: number, impact: number): { value: number; label: string; color: string } {
+  const value = probability * impact;
+  if (value <= 4) return { value, label: "Baixo", color: "bg-green-100 text-green-700" };
+  if (value <= 9) return { value, label: "Moderado", color: "bg-yellow-100 text-yellow-700" };
+  if (value <= 15) return { value, label: "Alto", color: "bg-orange-100 text-orange-700" };
+  return { value, label: "Crítico", color: "bg-red-100 text-red-700" };
+}
+
+export const BACKUP_SHIFT_LABELS: Record<string, string> = {
+  AUTOMATICO_12H: "Automático (12:00)",
+  AUTOMATICO_16H: "Automático (16:00)",
+  MANUAL: "Manual",
+};
+
+export const BACKUP_STATUS_LABELS: Record<string, string> = {
+  CONCLUIDO: "Concluído",
+  FALHA: "Falha",
+  PENDENTE: "Pendente",
+};
+
+export const BACKUP_STATUS_COLORS: Record<string, string> = {
+  CONCLUIDO: "bg-green-100 text-green-700",
+  FALHA: "bg-red-100 text-red-700",
+  PENDENTE: "bg-amber-100 text-amber-700",
+};
+
+export const RESTORATION_TEST_RESULT_LABELS: Record<string, string> = {
+  INTEGRO: "Íntegro",
+  FALHA: "Falha",
+};
