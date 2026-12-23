@@ -4,7 +4,6 @@ import { requirePermission, parseBody, handleApiError, ApiError } from "@/lib/ap
 import { writeAuditLog } from "@/lib/audit";
 import { qualityDocumentSchema } from "@/lib/validations/workflow-sgq";
 import { getStorageDriver, ALLOWED_DOCUMENT_MIME_TYPES, MAX_DOCUMENT_SIZE_BYTES } from "@/lib/storage";
-import { nextSequenceNumber } from "@/lib/services/sequence";
 
 export async function GET(request: NextRequest) {
   try {
@@ -50,12 +49,13 @@ export async function POST(request: NextRequest) {
       size = file.size;
     }
 
+    const existingCode = await prisma.qualityDocument.findUnique({ where: { code: data.code } });
+    if (existingCode) throw new ApiError("Já existe um documento com este código.", 422);
+
     const document = await prisma.$transaction(async (tx) => {
-      const number = await nextSequenceNumber(tx, "QUALITY_DOC");
-      const code = `DOC-${String(number).padStart(3, "0")}`;
       return tx.qualityDocument.create({
         data: {
-          code,
+          code: data.code,
           name: data.name,
           type: data.type,
           matrix: data.matrix || null,

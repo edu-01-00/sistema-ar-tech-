@@ -19,8 +19,10 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
         trainings: data.trainings ?? [],
         supervisions: data.supervisions ?? [],
         competencyChecklist: data.competencyChecklist ?? [],
+        competencyOpinion: data.competencyOpinion || null,
         conclusion: data.conclusion || null,
         ...(data.conclusion && !wasSigned ? { signedById: session.user.id, signedAt: new Date() } : {}),
+        updatedById: session.user.id,
       },
       include: { employee: { select: { name: true, position: true, sector: true } } },
     });

@@ -7,8 +7,9 @@
 export interface JsonRowColumn {
   key: string;
   label: string;
-  type?: "text" | "date" | "checkbox" | "select";
+  type?: "text" | "date" | "checkbox" | "select" | "textarea";
   options?: { value: string; label: string }[];
+  rows?: number; // nº de linhas, usado apenas com type "textarea" (padrão 2, igual ao campo Objetivo)
 }
 
 export function JsonRowsEditor({
@@ -75,6 +76,13 @@ export function JsonRowsEditor({
                         </option>
                       ))}
                     </select>
+                  ) : c.type === "textarea" ? (
+                    <textarea
+                      className="input text-xs"
+                      rows={c.rows ?? 2}
+                      value={String(row[c.key] ?? "")}
+                      onChange={(e) => updateRow(i, c.key, e.target.value)}
+                    />
                   ) : (
                     <input
                       type={c.type === "date" ? "date" : "text"}

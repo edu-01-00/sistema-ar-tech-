@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { JsonRowsEditor } from "@/components/workflow/JsonRowsEditor";
-import { formatDate, CORRECTIVE_ACTION_STATUS_LABELS, CORRECTIVE_ACTION_STATUS_COLORS, CORRECTIVE_ACTION_ORIGIN_LABELS } from "@/lib/format";
+import { SectionUpdatedBadge } from "@/components/workflow/SectionUpdatedBadge";
+import { formatDateTime, CORRECTIVE_ACTION_STATUS_LABELS, CORRECTIVE_ACTION_STATUS_COLORS, CORRECTIVE_ACTION_ORIGIN_LABELS, CORRECTIVE_ACTION_PLAN_STATUS_LABELS, formatDate } from "@/lib/format";
 
 export interface CorrectiveActionRow {
   id: string;
@@ -20,43 +21,46 @@ export interface CorrectiveActionRow {
   openedAt: string | Date;
   description: string;
   rootCauseAnalysis: string | null;
-  rootCauseModel: string | null;
   scopeReview: boolean | null;
   scopeReviewNote: string | null;
   actions: unknown;
-  riskOpportunityId: string | null;
   effectivenessAt: string | Date | null;
   effectiveness: string | null;
+  revision: number;
+  closedAt: string | Date | null;
+  closedBy?: { name: string } | null;
   nonConformingWork?: { code: string } | null;
   complaint?: { code: string } | null;
   proficiencyReport?: { code: string } | null;
-  riskOpportunity?: { code: string } | null;
 }
 
 const emptyForm = { origin: "GERENCIA", externalReference: "", openedAt: "", description: "" };
 
 export function CorrectiveActionsPanel({
   actions,
-  riskOpportunities,
+  employees,
   canManage,
+  lastUpdatedAt,
+  lastUpdatedByName,
 }: {
   actions: CorrectiveActionRow[];
-  riskOpportunities: { id: string; code: string }[];
+  employees: { id: string; name: string }[];
   canManage: boolean;
+  lastUpdatedAt: string | Date | null;
+  lastUpdatedByName: string | null;
 }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [detail, setDetail] = useState<CorrectiveActionRow | null>(null);
-  const [analysisForm, setAnalysisForm] = useState<{ rootCauseAnalysis: string; rootCauseModel: string; scopeReview: boolean; scopeReviewNote: string; actions: Record<string, string>[]; riskOpportunityId: string }>({
+  const [analysisForm, setAnalysisForm] = useState<{ rootCauseAnalysis: string; scopeReview: boolean; scopeReviewNote: string; actions: Record<string, string>[] }>({
     rootCauseAnalysis: "",
-    rootCauseModel: "",
     scopeReview: false,
     scopeReviewNote: "",
     actions: [],
-    riskOpportunityId: "",
   });
   const [effForm, setEffForm] = useState({ effectivenessAt: "", effectivenessEvidence: "", effectiveness: "EFICAZ" });
+  const [revisionGenerated, setRevisionGenerated] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,13 +82,12 @@ export function CorrectiveActionsPanel({
     setDetail(a);
     setAnalysisForm({
       rootCauseAnalysis: a.rootCauseAnalysis ?? "",
-      rootCauseModel: a.rootCauseModel ?? "",
       scopeReview: a.scopeReview ?? false,
       scopeReviewNote: a.scopeReviewNote ?? "",
       actions: (a.actions as Record<string, string>[]) ?? [],
-      riskOpportunityId: a.riskOpportunityId ?? "",
     });
     setEffForm({ effectivenessAt: "", effectivenessEvidence: "", effectiveness: "EFICAZ" });
+    setRevisionGenerated(false);
     setError(null);
   }
 
@@ -92,7 +95,7 @@ export function CorrectiveActionsPanel({
     if (!detail) return;
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/workflow/corrective-actions/${detail.id}/analysis`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...analysisForm, riskOpportunityId: analysisForm.riskOpportunityId || null }) });
+    const res = await fetch(`/api/workflow/corrective-actions/${detail.id}/analysis`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(analysisForm) });
     setSaving(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -101,6 +104,24 @@ export function CorrectiveActionsPanel({
     }
     router.refresh();
     setDetail(null);
+  }
+
+  async function handleRevise() {
+    if (!detail) return;
+    if (!window.confirm("Gerar uma nova revisão? A versão atual será preservada como obsoleta.")) return;
+    setSaving(true);
+    setError(null);
+    const res = await fetch(`/api/workflow/corrective-actions/${detail.id}/revise`, { method: "POST" });
+    setSaving(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error ?? "Não foi possível gerar a revisão.");
+      return;
+    }
+    const data = await res.json();
+    setDetail((d) => (d ? { ...d, revision: data.action.revision } : d));
+    setRevisionGenerated(true);
+    router.refresh();
   }
 
   async function handleEffectiveness() {
@@ -125,7 +146,10 @@ export function CorrectiveActionsPanel({
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <h2 className="text-sm font-semibold text-gray-800">Ação Corretiva</h2>
+        <div>
+          <h2 className="text-sm font-semibold text-gray-800">Ação Corretiva</h2>
+          <SectionUpdatedBadge updatedAt={lastUpdatedAt} updatedByName={lastUpdatedByName} />
+        </div>
         {canManage && (
           <button
             className="btn-primary text-sm"
@@ -215,23 +239,28 @@ export function CorrectiveActionsPanel({
       )}
 
       {detail && (
-        <Modal title={`Ação Corretiva ${detail.code}`} onClose={() => setDetail(null)}>
+        <Modal title={`Ação Corretiva ${detail.code}${detail.revision ? ` (R${String(detail.revision).padStart(2, "0")})` : ""}`} onClose={() => setDetail(null)}>
           <div className="space-y-5">
             {error && <p className="text-xs text-red-600">{error}</p>}
             <p className="text-sm text-gray-700">{detail.description}</p>
 
+            {detail.status === "ENCERRADA" && detail.closedAt && (
+              <p className="text-xs text-gray-500">
+                Encerrada em {formatDateTime(detail.closedAt)}
+                {detail.closedBy?.name ? ` por ${detail.closedBy.name}` : ""}.
+              </p>
+            )}
+
             <div className="border-t border-gray-200 pt-4">
               <h3 className="text-sm font-semibold text-gray-800 mb-2">Análise de Causa Raiz e Plano de Ação</h3>
-              <div className="space-y-2">
+              {detail.status === "ENCERRADA" && !revisionGenerated ? (
+                <p className="text-xs text-amber-600 mb-2">
+                  Esta Ação Corretiva está encerrada. Para alterá-la, gere uma nova revisão (a versão atual será preservada como obsoleta).
+                </p>
+              ) : null}
+              <fieldset disabled={detail.status === "ENCERRADA" && !revisionGenerated} className="space-y-2 disabled:opacity-60">
                 <Field label="Análise de causa raiz">
                   <textarea className="input" rows={3} value={analysisForm.rootCauseAnalysis} onChange={(e) => setAnalysisForm((f) => ({ ...f, rootCauseAnalysis: e.target.value }))} />
-                </Field>
-                <Field label="Modelo utilizado">
-                  <select className="input" value={analysisForm.rootCauseModel} onChange={(e) => setAnalysisForm((f) => ({ ...f, rootCauseModel: e.target.value }))}>
-                    <option value="">-</option>
-                    <option value="5_PORQUES">5 Porquês</option>
-                    <option value="ISHIKAWA_6M">Ishikawa (6M)</option>
-                  </select>
                 </Field>
                 <label className="flex items-center gap-2 text-sm text-gray-700">
                   <input type="checkbox" checked={analysisForm.scopeReview} onChange={(e) => setAnalysisForm((f) => ({ ...f, scopeReview: e.target.checked }))} />
@@ -242,34 +271,32 @@ export function CorrectiveActionsPanel({
                     <textarea className="input" rows={2} value={analysisForm.scopeReviewNote} onChange={(e) => setAnalysisForm((f) => ({ ...f, scopeReviewNote: e.target.value }))} />
                   </Field>
                 )}
-                <Field label="Plano de ação (5W2H simplificado)">
+                <Field label="Plano de ação">
                   <JsonRowsEditor
                     columns={[
-                      { key: "action", label: "Ação" },
-                      { key: "responsible", label: "Responsável" },
+                      { key: "action", label: "Ação", type: "textarea" },
+                      { key: "responsibleId", label: "Responsável", type: "select", options: employees.map((e) => ({ value: e.id, label: e.name })) },
                       { key: "deadline", label: "Prazo", type: "date" },
-                      { key: "status", label: "Status" },
+                      { key: "status", label: "Status", type: "select", options: Object.entries(CORRECTIVE_ACTION_PLAN_STATUS_LABELS).map(([value, label]) => ({ value, label })) },
                     ]}
                     rows={analysisForm.actions}
                     onChange={(rows) => setAnalysisForm((f) => ({ ...f, actions: rows as typeof f.actions }))}
                   />
                 </Field>
-                <Field label="Atualização de Riscos e Oportunidades" required>
-                  <select className="input" value={analysisForm.riskOpportunityId} onChange={(e) => setAnalysisForm((f) => ({ ...f, riskOpportunityId: e.target.value }))}>
-                    <option value="">-</option>
-                    {riskOpportunities.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.code}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {canManage && (
-                  <button className="btn-secondary text-xs" disabled={saving} onClick={handleSaveAnalysis}>
-                    Salvar análise
-                  </button>
-                )}
-              </div>
+              </fieldset>
+              {canManage && (
+                <>
+                  {detail.status === "ENCERRADA" && !revisionGenerated ? (
+                    <button className="btn-secondary text-xs mt-2" disabled={saving} onClick={handleRevise}>
+                      {saving ? "Gerando..." : "Gerar nova revisão"}
+                    </button>
+                  ) : (
+                    <button className="btn-secondary text-xs mt-2" disabled={saving} onClick={handleSaveAnalysis}>
+                      Salvar análise
+                    </button>
+                  )}
+                </>
+              )}
             </div>
 
             <div className="border-t border-gray-200 pt-4">

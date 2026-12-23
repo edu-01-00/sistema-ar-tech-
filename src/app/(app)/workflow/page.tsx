@@ -24,6 +24,15 @@ import { FieldCollectionsPanel } from "@/components/workflow/processo-produtivo/
 import { SamplesPanel } from "@/components/workflow/processo-produtivo/SamplesPanel";
 import { ProductionProcessesPanel } from "@/components/workflow/processo-produtivo/ProductionProcessesPanel";
 
+// Para o cabeçalho "Atualizado em ... por ..." de cada seção do SGQ: encontra a
+// linha com o updatedAt mais recente entre uma ou mais listas já carregadas.
+function latestUpdate(...lists: { updatedAt: Date; updatedBy?: { name: string } | null }[][]) {
+  const all = lists.flat();
+  if (all.length === 0) return { at: null as Date | null, byName: null as string | null };
+  const latest = all.reduce((acc, r) => (r.updatedAt > acc.updatedAt ? r : acc));
+  return { at: latest.updatedAt, byName: latest.updatedBy?.name ?? null };
+}
+
 export default async function WorkflowPage({ searchParams }: { searchParams: { tab?: string; sub?: string; q?: string } }) {
   const session = await requirePagePermission([
     "workflow_sgq.view",
@@ -232,86 +241,96 @@ export default async function WorkflowPage({ searchParams }: { searchParams: { t
       <WorkflowMainTabs active={tab} />
 
       <SgqSubTabs active={sub} />
-          {sub === "lista-mestra" && (
-            <QualityDocumentsPanel
-              documents={await prisma.qualityDocument.findMany({
+          {sub === "lista-mestra" &&
+            (await (async () => {
+              const documents = await prisma.qualityDocument.findMany({
                 where: {
                   ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { code: { contains: q, mode: "insensitive" as const } }] } : {}),
                 },
                 include: { createdBy: { select: { name: true } }, updatedBy: { select: { name: true } } },
                 orderBy: { createdAt: "desc" },
-              })}
-              canManage={canManage}
-            />
-          )}
-          {sub === "documento-externo" && (
-            <ExternalDocumentsPanel
-              documents={await prisma.externalDocument.findMany({
+              });
+              const { at, byName } = latestUpdate(documents);
+              return <QualityDocumentsPanel documents={documents} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
+          {sub === "documento-externo" &&
+            (await (async () => {
+              const documents = await prisma.externalDocument.findMany({
                 where: q ? { document: { contains: q, mode: "insensitive" as const } } : {},
+                include: { updatedBy: { select: { name: true } } },
                 orderBy: { createdAt: "desc" },
-              })}
-              canManage={canManage}
-            />
-          )}
-          {sub === "auditorias" && (
-            <AuditsPanel
-              programs={await prisma.auditProgram.findMany({
+              });
+              const { at, byName } = latestUpdate(documents);
+              return <ExternalDocumentsPanel documents={documents} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
+          {sub === "auditorias" &&
+            (await (async () => {
+              const programs = await prisma.auditProgram.findMany({
                 where: q ? { code: { contains: q, mode: "insensitive" as const } } : {},
-                include: { leadAuditor: { select: { name: true } }, plan: true, report: { include: { approvedBy: { select: { name: true } } } } },
+                include: {
+                  leadAuditor: { select: { name: true } },
+                  updatedBy: { select: { name: true } },
+                  plan: true,
+                  report: { include: { approvedBy: { select: { name: true } }, revisions: { include: { approvedBy: { select: { name: true } } }, orderBy: { revision: "asc" } } } },
+                },
                 orderBy: [{ year: "desc" }, { month: "desc" }],
-              })}
-              employees={await prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })}
-              canManage={canManage}
-            />
-          )}
-          {sub === "proficiencia" && (
-            <ProficiencyPanel
-              schedules={await prisma.proficiencySchedule.findMany({ orderBy: [{ year: "desc" }, { testName: "asc" }] })}
-              reports={await prisma.proficiencyReport.findMany({
+              });
+              const employees = await prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+              const { at, byName } = latestUpdate(programs);
+              return <AuditsPanel programs={programs} employees={employees} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
+          {sub === "proficiencia" &&
+            (await (async () => {
+              const schedules = await prisma.proficiencySchedule.findMany({ orderBy: [{ year: "desc" }, { testName: "asc" }] });
+              const reports = await prisma.proficiencyReport.findMany({
                 where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { parameter: { contains: q, mode: "insensitive" as const } }] } : {},
                 orderBy: { createdAt: "desc" },
-              })}
-              canManage={canManage}
-            />
-          )}
-          {sub === "treinamentos" && (
-            <TrainingsPanel
-              records={await prisma.trainingRecord.findMany({
+              });
+              const { at, byName } = latestUpdate(schedules, reports);
+              return <ProficiencyPanel schedules={schedules} reports={reports} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
+          {sub === "treinamentos" &&
+            (await (async () => {
+              const records = await prisma.trainingRecord.findMany({
                 where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { employee: { name: { contains: q, mode: "insensitive" as const } } }] } : {},
-                include: { employee: { select: { name: true, position: true, sector: true } } },
+                include: { employee: { select: { name: true, position: true, sector: true } }, updatedBy: { select: { name: true } } },
                 orderBy: { createdAt: "desc" },
-              })}
-              authorizations={await prisma.personnelAuthorization.findMany({
-                include: { employee: { select: { name: true } }, trainingRecord: { select: { code: true } } },
+              });
+              const authorizations = await prisma.personnelAuthorization.findMany({
+                include: { employee: { select: { name: true } }, trainingRecord: { select: { code: true } }, updatedBy: { select: { name: true } } },
                 orderBy: { createdAt: "desc" },
-              })}
-              employees={await prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })}
-              canManage={canManage}
-            />
-          )}
-          {sub === "pesquisa-satisfacao" && (
-            <SatisfactionSurveysPanel
-              surveys={await prisma.satisfactionSurvey.findMany({
+              });
+              const employees = await prisma.employee.findMany({
+                where: { active: true },
+                select: { id: true, name: true, position: true, sector: true, specificAuthorizations: true },
+                orderBy: { name: "asc" },
+              });
+              const { at, byName } = latestUpdate(records, authorizations);
+              return <TrainingsPanel records={records} authorizations={authorizations} employees={employees} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
+          {sub === "pesquisa-satisfacao" &&
+            (await (async () => {
+              const surveys = await prisma.satisfactionSurvey.findMany({
                 where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { client: { corporateName: { contains: q, mode: "insensitive" as const } } }] } : {},
-                include: { client: { select: { corporateName: true, tradeName: true } }, proposal: { select: { code: true } } },
+                include: { client: { select: { corporateName: true, tradeName: true } }, proposal: { select: { code: true } }, updatedBy: { select: { name: true } } },
                 orderBy: { createdAt: "desc" },
-              })}
-              clients={await prisma.client.findMany({ where: { active: true }, select: { id: true, corporateName: true }, orderBy: { corporateName: "asc" } })}
-              canManage={canManage}
-            />
-          )}
-          {sub === "reclamacao" && (
-            <ComplaintsPanel
-              complaints={await prisma.complaint.findMany({
+              });
+              const clients = await prisma.client.findMany({ where: { active: true }, select: { id: true, corporateName: true }, orderBy: { corporateName: "asc" } });
+              const { at, byName } = latestUpdate(surveys);
+              return <SatisfactionSurveysPanel surveys={surveys} clients={clients} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
+          {sub === "reclamacao" &&
+            (await (async () => {
+              const complaints = await prisma.complaint.findMany({
                 where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { client: { corporateName: { contains: q, mode: "insensitive" as const } } }] } : {},
-                include: { client: { select: { corporateName: true, tradeName: true } }, investigator: { select: { name: true } } },
+                include: { client: { select: { corporateName: true, tradeName: true } }, investigator: { select: { name: true } }, updatedBy: { select: { name: true } } },
                 orderBy: { createdAt: "desc" },
-              })}
-              clients={await prisma.client.findMany({ where: { active: true }, select: { id: true, corporateName: true }, orderBy: { corporateName: "asc" } })}
-              users={await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })}
-              canManage={canManage}
-            />
-          )}
+              });
+              const clients = await prisma.client.findMany({ where: { active: true }, select: { id: true, corporateName: true }, orderBy: { corporateName: "asc" } });
+              const users = await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+              const { at, byName } = latestUpdate(complaints);
+              return <ComplaintsPanel complaints={complaints} clients={clients} users={users} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
           {sub === "trabalho-nao-conforme" && (
             <NonConformingWorksPanel
               works={await prisma.nonConformingWork.findMany({
@@ -323,22 +342,23 @@ export default async function WorkflowPage({ searchParams }: { searchParams: { t
               canManage={canManage}
             />
           )}
-          {sub === "acao-corretiva" && (
-            <CorrectiveActionsPanel
-              actions={await prisma.correctiveAction.findMany({
+          {sub === "acao-corretiva" &&
+            (await (async () => {
+              const actions = await prisma.correctiveAction.findMany({
                 where: q ? { code: { contains: q, mode: "insensitive" as const } } : {},
                 include: {
                   nonConformingWork: { select: { code: true } },
                   complaint: { select: { code: true } },
                   proficiencyReport: { select: { code: true } },
-                  riskOpportunity: { select: { code: true } },
+                  closedBy: { select: { name: true } },
+                  updatedBy: { select: { name: true } },
                 },
                 orderBy: { createdAt: "desc" },
-              })}
-              riskOpportunities={await prisma.riskOpportunity.findMany({ select: { id: true, code: true }, orderBy: { code: "desc" } })}
-              canManage={canManage}
-            />
-          )}
+              });
+              const employees = await prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+              const { at, byName } = latestUpdate(actions);
+              return <CorrectiveActionsPanel actions={actions} employees={employees} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
           {sub === "risco-oportunidades" && (
             <RiskOpportunitiesPanel
               risks={await prisma.riskOpportunity.findMany({

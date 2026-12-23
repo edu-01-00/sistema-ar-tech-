@@ -18,6 +18,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         evaluationJustification: data.evaluationJustification || null,
         investigatorId: data.investigatorId || null,
         status: "AGUARDANDO_RESPOSTA",
+        updatedById: session.user.id,
       },
     });
 

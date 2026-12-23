@@ -8,7 +8,15 @@ import { Field } from "@/components/ui/Field";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { MATRIX_LABELS, PROFICIENCY_EVALUATION_LABELS, PROFICIENCY_EVALUATION_COLORS } from "@/lib/format";
+import { SectionUpdatedBadge } from "@/components/workflow/SectionUpdatedBadge";
+import {
+  MATRIX_LABELS,
+  PROFICIENCY_EVALUATION_LABELS,
+  PROFICIENCY_EVALUATION_COLORS,
+  PROFICIENCY_SCHEDULE_STATUS_LABELS,
+  PROFICIENCY_SCHEDULE_STATUS_COLORS,
+  formatDecimalComma,
+} from "@/lib/format";
 
 export interface ProficiencyScheduleRow {
   id: string;
@@ -39,21 +47,26 @@ export interface ProficiencyReportRow {
   action: string | null;
 }
 
-const emptyScheduleForm = { matrix: "EMISSOES_ATMOSFERICAS", testName: "", method: "", provider: "", accredited: false, frequency: "", year: String(new Date().getFullYear()), status: "" };
+const emptyScheduleForm = { matrix: "EMISSOES_ATMOSFERICAS", testName: "", method: "", provider: "", accredited: false, frequency: "", year: String(new Date().getFullYear()), status: "PLANEJADA" };
 const emptyReportForm = { round: "", provider: "", matrix: "EMISSOES_ATMOSFERICAS", parameter: "", method: "", labCode: "", assignedValue: "", labResult: "", zScore: "", enIndex: "", evaluation: "SATISFATORIO", action: "" };
 
 export function ProficiencyPanel({
   schedules,
   reports,
   canManage,
+  lastUpdatedAt,
+  lastUpdatedByName,
 }: {
   schedules: ProficiencyScheduleRow[];
   reports: ProficiencyReportRow[];
   canManage: boolean;
+  lastUpdatedAt: string | Date | null;
+  lastUpdatedByName: string | null;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"schedule" | "reports">("schedule");
   const [creatingSchedule, setCreatingSchedule] = useState(false);
+  const [editingSchedule, setEditingSchedule] = useState<ProficiencyScheduleRow | null>(null);
   const [creatingReport, setCreatingReport] = useState(false);
   const [editingReport, setEditingReport] = useState<ProficiencyReportRow | null>(null);
   const [scheduleForm, setScheduleForm] = useState(emptyScheduleForm);
@@ -61,11 +74,26 @@ export function ProficiencyPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleCreateSchedule() {
+  function openEditSchedule(s: ProficiencyScheduleRow) {
+    setScheduleForm({
+      matrix: s.matrix,
+      testName: s.testName,
+      method: s.method ?? "",
+      provider: s.provider ?? "",
+      accredited: s.accredited,
+      frequency: s.frequency ?? "",
+      year: String(s.year),
+      status: s.status ?? "PLANEJADA",
+    });
+    setEditingSchedule(s);
+  }
+
+  async function handleSubmitSchedule() {
     setSaving(true);
     setError(null);
-    const res = await fetch("/api/workflow/proficiency-schedules", {
-      method: "POST",
+    const url = editingSchedule ? `/api/workflow/proficiency-schedules/${editingSchedule.id}` : "/api/workflow/proficiency-schedules";
+    const res = await fetch(url, {
+      method: editingSchedule ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...scheduleForm, year: Number(scheduleForm.year) }),
     });
@@ -76,6 +104,7 @@ export function ProficiencyPanel({
       return;
     }
     setCreatingSchedule(false);
+    setEditingSchedule(null);
     router.refresh();
   }
 
@@ -138,7 +167,10 @@ export function ProficiencyPanel({
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
-        <h2 className="text-sm font-semibold text-gray-800">Ensaio de Proficiência</h2>
+        <div>
+          <h2 className="text-sm font-semibold text-gray-800">Ensaio de Proficiência</h2>
+          <SectionUpdatedBadge updatedAt={lastUpdatedAt} updatedByName={lastUpdatedByName} />
+        </div>
       </div>
       <div className="flex gap-1.5 mb-4">
         <button onClick={() => setTab("schedule")} className={clsx("px-3 py-1.5 rounded-md text-xs font-medium", tab === "schedule" ? "bg-brand-600 text-white" : "bg-gray-100 text-gray-600")}>
@@ -190,12 +222,19 @@ export function ProficiencyPanel({
                       <td>{s.provider ?? "-"}</td>
                       <td>{s.accredited ? "Sim" : "Não"}</td>
                       <td>{s.frequency ?? "-"}</td>
-                      <td>{s.status ?? "-"}</td>
                       <td>
+                        {s.status ? <Badge className={PROFICIENCY_SCHEDULE_STATUS_COLORS[s.status]}>{PROFICIENCY_SCHEDULE_STATUS_LABELS[s.status]}</Badge> : "-"}
+                      </td>
+                      <td className="whitespace-nowrap">
                         {canManage && (
-                          <button className="text-red-600 hover:underline text-xs" onClick={() => handleDeleteSchedule(s.id)}>
-                            Remover
-                          </button>
+                          <>
+                            <button className="text-brand-600 hover:underline text-xs mr-2" onClick={() => openEditSchedule(s)}>
+                              Editar
+                            </button>
+                            <button className="text-red-600 hover:underline text-xs" onClick={() => handleDeleteSchedule(s.id)}>
+                              Remover
+                            </button>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -232,6 +271,8 @@ export function ProficiencyPanel({
                     <th>Rodada</th>
                     <th>Matriz</th>
                     <th>Parâmetro</th>
+                    <th>Valor designado</th>
+                    <th>Resultado lab.</th>
                     <th>Z/En</th>
                     <th>Avaliação</th>
                     <th></th>
@@ -244,8 +285,10 @@ export function ProficiencyPanel({
                       <td>{r.round ?? "-"}</td>
                       <td>{MATRIX_LABELS[r.matrix]}</td>
                       <td>{r.parameter}</td>
+                      <td>{formatDecimalComma(r.assignedValue)}</td>
+                      <td>{formatDecimalComma(r.labResult)}</td>
                       <td>
-                        {r.zScore ?? "-"} / {r.enIndex ?? "-"}
+                        {formatDecimalComma(r.zScore)} / {formatDecimalComma(r.enIndex)}
                       </td>
                       <td>
                         <Badge className={PROFICIENCY_EVALUATION_COLORS[r.evaluation]}>{PROFICIENCY_EVALUATION_LABELS[r.evaluation]}</Badge>
@@ -266,8 +309,8 @@ export function ProficiencyPanel({
         </>
       )}
 
-      {creatingSchedule && (
-        <Modal title="Novo item do Cronograma Anual" onClose={() => setCreatingSchedule(false)}>
+      {(creatingSchedule || editingSchedule) && (
+        <Modal title={editingSchedule ? "Editar item do Cronograma Anual" : "Novo item do Cronograma Anual"} onClose={() => (setCreatingSchedule(false), setEditingSchedule(null))}>
           <div className="space-y-3">
             {error && <p className="text-xs text-red-600">{error}</p>}
             <Field label="Ensaio" required>
@@ -296,14 +339,20 @@ export function ProficiencyPanel({
                 <input className="input" value={scheduleForm.frequency} onChange={(e) => setScheduleForm((f) => ({ ...f, frequency: e.target.value }))} />
               </Field>
               <Field label="Status">
-                <input className="input" value={scheduleForm.status} onChange={(e) => setScheduleForm((f) => ({ ...f, status: e.target.value }))} />
+                <select className="input" value={scheduleForm.status} onChange={(e) => setScheduleForm((f) => ({ ...f, status: e.target.value }))}>
+                  {Object.entries(PROFICIENCY_SCHEDULE_STATUS_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
               </Field>
             </div>
             <label className="flex items-center gap-2 text-sm text-gray-700">
               <input type="checkbox" checked={scheduleForm.accredited} onChange={(e) => setScheduleForm((f) => ({ ...f, accredited: e.target.checked }))} />
               Acreditado
             </label>
-            <button className="btn-primary w-full" disabled={saving} onClick={handleCreateSchedule}>
+            <button className="btn-primary w-full" disabled={saving} onClick={handleSubmitSchedule}>
               {saving ? "Salvando..." : "Salvar"}
             </button>
           </div>

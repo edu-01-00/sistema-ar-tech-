@@ -20,6 +20,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         effectivenessById: session.user.id,
         status: data.effectiveness === "EFICAZ" ? "ENCERRADA" : "AGUARDANDO_VERIFICACAO_EFICACIA",
         closedAt: data.effectiveness === "EFICAZ" ? new Date() : null,
+        closedById: data.effectiveness === "EFICAZ" ? session.user.id : null,
+        updatedById: session.user.id,
       },
     });
 

@@ -45,6 +45,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
         fileName,
         mimeType,
         size,
+        updatedById: session.user.id,
       },
     });
 

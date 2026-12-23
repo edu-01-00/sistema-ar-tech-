@@ -29,6 +29,8 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       },
     });
 
+    await prisma.auditProgram.update({ where: { id: program.id }, data: { updatedById: session.user.id } });
+
     await writeAuditLog({
       userId: session.user.id,
       action: "UPDATE",

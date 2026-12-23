@@ -27,10 +27,11 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
     if (!existing) throw new ApiError("Link inválido ou expirado.", 404);
     if (existing.status === "RESPONDIDA") throw new ApiError("Esta pesquisa já foi respondida.", 409);
     const data = parseBody(satisfactionSurveyResponseSchema, await request.json());
+    const { complaintsText, suggestionsText, ...responses } = data;
 
     const survey = await prisma.satisfactionSurvey.update({
       where: { id: existing.id },
-      data: { ...data, comments: data.comments || null, status: "RESPONDIDA", respondedAt: new Date() },
+      data: { responses, complaintsText: complaintsText || null, suggestionsText: suggestionsText || null, status: "RESPONDIDA", respondedAt: new Date() },
     });
 
     await writeAuditLog({ userId: null, action: "RESPOND", entityType: "SatisfactionSurvey", entityId: survey.id, description: `Pesquisa de Satisfação ${survey.code} respondida pelo cliente.` });

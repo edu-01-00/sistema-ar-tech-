@@ -103,42 +103,55 @@ model User {
   updatedTechnicalTexts        TechnicalText[]
   updatedProposalTextTemplates ProposalTextTemplate[]
 
-  qualityDocumentsCreated         QualityDocument[]         @relation("QualityDocumentCreatedBy")
-  qualityDocumentsUpdated         QualityDocument[]         @relation("QualityDocumentUpdatedBy")
-  qualityDocumentRevisions        QualityDocumentRevision[]
-  externalDocuments                ExternalDocument[]
-  auditProgramsCreated              AuditProgram[]
-  auditPlans                        AuditPlan[]
-  auditReportsApproved             AuditReport[]             @relation("AuditReportApprovedBy")
-  auditReportsCreated              AuditReport[]             @relation("AuditReportCreatedBy")
-  proficiencySchedules              ProficiencySchedule[]
-  proficiencyReports                ProficiencyReport[]
-  trainingRecordsSigned            TrainingRecord[]          @relation("TrainingRecordSignedBy")
-  trainingRecordsCreated           TrainingRecord[]          @relation("TrainingRecordCreatedBy")
-  personnelAuthorizations          PersonnelAuthorization[]
-  satisfactionSurveys               SatisfactionSurvey[]
-  complaintsInvestigated            Complaint[]               @relation("ComplaintInvestigator")
-  complaintsCreated                 Complaint[]               @relation("ComplaintCreatedBy")
-  nonConformingWorksAuthorized      NonConformingWork[]       @relation("NonConformingWorkAuthorizedBy")
-  nonConformingWorksCreated         NonConformingWork[]       @relation("NonConformingWorkCreatedBy")
-  correctiveActionsEffectiveness    CorrectiveAction[]        @relation("CorrectiveActionEffectivenessBy")
-  correctiveActionsCreated          CorrectiveAction[]        @relation("CorrectiveActionCreatedBy")
-  riskOpportunities                 RiskOpportunity[]
-  backupPolicies                    BackupPolicy[]
-  backupLogs                        BackupLog[]
-  restorationTests                  RestorationTest[]
+  qualityDocumentsCreated          QualityDocument[]          @relation("QualityDocumentCreatedBy")
+  qualityDocumentsUpdated          QualityDocument[]          @relation("QualityDocumentUpdatedBy")
+  qualityDocumentRevisions         QualityDocumentRevision[]
+  externalDocumentsCreated         ExternalDocument[]         @relation("ExternalDocumentCreatedBy")
+  externalDocumentsUpdated         ExternalDocument[]         @relation("ExternalDocumentUpdatedBy")
+  auditProgramsCreated             AuditProgram[]             @relation("AuditProgramCreatedBy")
+  auditProgramsUpdated             AuditProgram[]             @relation("AuditProgramUpdatedBy")
+  auditPlans                       AuditPlan[]
+  auditReportsApproved             AuditReport[]              @relation("AuditReportApprovedBy")
+  auditReportsCreated              AuditReport[]              @relation("AuditReportCreatedBy")
+  auditReportRevisionsApproved     AuditReportRevision[]      @relation("AuditReportRevisionApprovedBy")
+  auditReportRevisionsCreated      AuditReportRevision[]      @relation("AuditReportRevisionCreatedBy")
+  proficiencySchedulesCreated      ProficiencySchedule[]      @relation("ProficiencyScheduleCreatedBy")
+  proficiencySchedulesUpdated      ProficiencySchedule[]      @relation("ProficiencyScheduleUpdatedBy")
+  proficiencyReportsCreated        ProficiencyReport[]        @relation("ProficiencyReportCreatedBy")
+  proficiencyReportsUpdated        ProficiencyReport[]        @relation("ProficiencyReportUpdatedBy")
+  trainingRecordsSigned            TrainingRecord[]           @relation("TrainingRecordSignedBy")
+  trainingRecordsCreated           TrainingRecord[]           @relation("TrainingRecordCreatedBy")
+  trainingRecordsUpdated           TrainingRecord[]           @relation("TrainingRecordUpdatedBy")
+  personnelAuthorizationsCreated   PersonnelAuthorization[]   @relation("PersonnelAuthorizationCreatedBy")
+  personnelAuthorizationsUpdated   PersonnelAuthorization[]   @relation("PersonnelAuthorizationUpdatedBy")
+  satisfactionSurveysCreated       SatisfactionSurvey[]       @relation("SatisfactionSurveyCreatedBy")
+  satisfactionSurveysUpdated       SatisfactionSurvey[]       @relation("SatisfactionSurveyUpdatedBy")
+  complaintsInvestigated           Complaint[]                @relation("ComplaintInvestigator")
+  complaintsCreated                Complaint[]                @relation("ComplaintCreatedBy")
+  complaintsUpdated                Complaint[]                @relation("ComplaintUpdatedBy")
+  nonConformingWorksAuthorized     NonConformingWork[]        @relation("NonConformingWorkAuthorizedBy")
+  nonConformingWorksCreated        NonConformingWork[]        @relation("NonConformingWorkCreatedBy")
+  correctiveActionsEffectiveness   CorrectiveAction[]         @relation("CorrectiveActionEffectivenessBy")
+  correctiveActionsClosed          CorrectiveAction[]         @relation("CorrectiveActionClosedBy")
+  correctiveActionsCreated         CorrectiveAction[]         @relation("CorrectiveActionCreatedBy")
+  correctiveActionsUpdated         CorrectiveAction[]         @relation("CorrectiveActionUpdatedBy")
+  correctiveActionRevisionsCreated CorrectiveActionRevision[]
+  riskOpportunities                RiskOpportunity[]
+  backupPolicies                   BackupPolicy[]
+  backupLogs                       BackupLog[]
+  restorationTests                 RestorationTest[]
 
-  equipmentsCreated                 Equipment[]
-  equipmentCalibrationsCreated      EquipmentCalibration[]
-  intermediateVerificationsCreated  IntermediateVerification[]
-  equipmentMaintenancesCreated      EquipmentMaintenance[]
-  calibrationProgramReviewsCreated  CalibrationProgramReview[]
+  equipmentsCreated                Equipment[]
+  equipmentCalibrationsCreated     EquipmentCalibration[]
+  intermediateVerificationsCreated IntermediateVerification[]
+  equipmentMaintenancesCreated     EquipmentMaintenance[]
+  calibrationProgramReviewsCreated CalibrationProgramReview[]
 
-  serviceOrdersAnalyzed             ServiceOrder[]      @relation("ServiceOrderAnalyzedBy")
-  serviceOrdersCreated               ServiceOrder[]      @relation("ServiceOrderCreatedBy")
-  fieldCollectionsCreated            FieldCollection[]
-  productionProcessesIssued          ProductionProcess[] @relation("ProductionProcessIssuedBy")
-  productionProcessesCreated         ProductionProcess[] @relation("ProductionProcessCreatedBy")
+  serviceOrdersAnalyzed      ServiceOrder[]      @relation("ServiceOrderAnalyzedBy")
+  serviceOrdersCreated       ServiceOrder[]      @relation("ServiceOrderCreatedBy")
+  fieldCollectionsCreated    FieldCollection[]
+  productionProcessesIssued  ProductionProcess[] @relation("ProductionProcessIssuedBy")
+  productionProcessesCreated ProductionProcess[] @relation("ProductionProcessCreatedBy")
 
   @@map("users")
 }
@@ -210,19 +223,20 @@ model CompanyDocument {
 // =========================================================================
 
 model Employee {
-  id                 String    @id @default(cuid())
-  name               String
-  cpf                String?   @unique
-  email              String?
-  phone              String?
-  position           String? // cargo/função
-  sector             String? // setor
-  registrationNumber String? // número de registro do funcionário
-  hiredAt            DateTime?
-  terminatedAt       DateTime? // data de demissão — preenchida ao desativar o funcionário
-  active             Boolean   @default(true)
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  id                     String    @id @default(cuid())
+  name                   String
+  cpf                    String?   @unique
+  email                  String?
+  phone                  String?
+  position               String? // cargo/função
+  sector                 String? // setor
+  registrationNumber     String? // número de registro do funcionário
+  hiredAt                DateTime?
+  terminatedAt           DateTime? // data de demissão — preenchida ao desativar o funcionário
+  active                 Boolean   @default(true)
+  specificAuthorizations Json? // "Outras Autorizações Específicas": array de chaves das atividades autorizadas
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
   user      User?
   documents EmployeeDocument[]
@@ -403,6 +417,15 @@ enum TestMatrix {
   EMISSOES_ATMOSFERICAS
   QUALIDADE_AR
   RUIDO_AMBIENTAL
+}
+
+// Matriz exibida na Lista Mestra de Documentos (inclui "SGQ", que não se aplica
+// a Ensaios/Propostas — por isso é um enum próprio e não reaproveita TestMatrix).
+enum DocumentMatrix {
+  EMISSOES_ATMOSFERICAS
+  QUALIDADE_AR
+  RUIDO_AMBIENTAL
+  SGQ
 }
 
 model Test {
@@ -805,14 +828,14 @@ model Proposal {
   createdBy          User   @relation("ProposalCreatedBy", fields: [createdById], references: [id])
   criticalAnalysisBy User?  @relation("ProposalCriticalAnalysisBy", fields: [criticalAnalysisById], references: [id])
 
-  matrices         ProposalMatrix[]
-  contacts         ProposalContact[]
-  collectionPoints ProposalCollectionPoint[]
-  tests            ProposalTest[]
-  costs            ProposalCost[]
-  texts            ProposalText[]
-  textSnapshots    ProposalTextSnapshot[]
-  statusHistory    ProposalStatusHistory[]
+  matrices            ProposalMatrix[]
+  contacts            ProposalContact[]
+  collectionPoints    ProposalCollectionPoint[]
+  tests               ProposalTest[]
+  costs               ProposalCost[]
+  texts               ProposalText[]
+  textSnapshots       ProposalTextSnapshot[]
+  statusHistory       ProposalStatusHistory[]
   satisfactionSurveys SatisfactionSurvey[]
   serviceOrders       ServiceOrder[]
 
@@ -1039,7 +1062,7 @@ model QualityDocument {
   code             String                @unique
   name             String
   type             QualityDocumentType
-  matrix           TestMatrix?
+  matrix           DocumentMatrix?
   revision         Int                   @default(0)
   status           QualityDocumentStatus @default(VIGENTE)
   content          String? // conteúdo em rich text (HTML) editado inline
@@ -1087,22 +1110,25 @@ model QualityDocumentRevision {
 
 // Controle de Documento Externo (normas, exigências de clientes, etc.)
 model ExternalDocument {
-  id               String    @id @default(cuid())
-  document         String // nome/identificação do documento externo
-  controlledBy     String? // "controlado por"
-  registeredAt     DateTime?
-  updatedAt2       DateTime? @map("updated_at_reference") // data de atualização informada pelo usuário (não é o updatedAt técnico)
-  returnedAt       DateTime?
-  placeUsed        String?
-  externalLink     String?
-  storageKey       String?
-  fileName         String?
-  mimeType         String?
-  size             Int?
-  createdById      String?
-  createdAt        DateTime  @default(now())
+  id           String    @id @default(cuid())
+  document     String // nome/identificação do documento externo
+  controlledBy String? // "controlado por"
+  registeredAt DateTime?
+  updatedAt2   DateTime? @map("updated_at_reference") // data de atualização informada pelo usuário (não é o updatedAt técnico)
+  returnedAt   DateTime?
+  placeUsed    String?
+  externalLink String?
+  storageKey   String?
+  fileName     String?
+  mimeType     String?
+  size         Int?
+  createdById  String?
+  updatedById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  createdBy User? @relation(fields: [createdById], references: [id])
+  createdBy User? @relation("ExternalDocumentCreatedBy", fields: [createdById], references: [id])
+  updatedBy User? @relation("ExternalDocumentUpdatedBy", fields: [updatedById], references: [id])
 
   @@map("external_documents")
 }
@@ -1133,11 +1159,13 @@ model AuditProgram {
   leadAuditorId String?
   status        AuditProgramStatus @default(PLANEJADA)
   createdById   String?
+  updatedById   String?
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
   leadAuditor Employee?    @relation(fields: [leadAuditorId], references: [id])
-  createdBy   User?        @relation(fields: [createdById], references: [id])
+  createdBy   User?        @relation("AuditProgramCreatedBy", fields: [createdById], references: [id])
+  updatedBy   User?        @relation("AuditProgramUpdatedBy", fields: [updatedById], references: [id])
   plan        AuditPlan?
   report      AuditReport?
 
@@ -1146,18 +1174,18 @@ model AuditProgram {
 
 // Plano de Auditoria, vinculado 1:1 ao item do Programa Anual.
 model AuditPlan {
-  id                      String   @id @default(cuid())
-  auditProgramId          String   @unique
-  objective               String?
-  criteria                String?
-  auditTeam               String?
+  id                       String   @id @default(cuid())
+  auditProgramId           String   @unique
+  objective                String?
+  criteria                 String?
+  auditTeam                String?
   impartialityStatementKey String?
-  impartialityFileName    String?
-  impartialityMimeType    String?
-  schedule                Json? // cronograma: [{dateTime, activity, responsible}]
-  createdById             String?
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
+  impartialityFileName     String?
+  impartialityMimeType     String?
+  schedule                 Json? // cronograma: [{dateTime, activity, responsible}]
+  createdById              String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
   auditProgram AuditProgram @relation(fields: [auditProgramId], references: [id], onDelete: Cascade)
   createdBy    User?        @relation(fields: [createdById], references: [id])
@@ -1183,29 +1211,58 @@ model AuditReport {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  auditProgram AuditProgram @relation(fields: [auditProgramId], references: [id], onDelete: Cascade)
-  approvedBy   User?        @relation("AuditReportApprovedBy", fields: [approvedById], references: [id])
-  createdBy    User?        @relation("AuditReportCreatedBy", fields: [createdById], references: [id])
+  auditProgram AuditProgram          @relation(fields: [auditProgramId], references: [id], onDelete: Cascade)
+  approvedBy   User?                 @relation("AuditReportApprovedBy", fields: [approvedById], references: [id])
+  createdBy    User?                 @relation("AuditReportCreatedBy", fields: [createdById], references: [id])
+  revisions    AuditReportRevision[]
 
   @@map("audit_reports")
 }
 
+// Snapshot da revisão anterior do Relatório de Auditoria, preservado ao gerar uma nova revisão.
+model AuditReportRevision {
+  id            String    @id @default(cuid())
+  auditReportId String
+  revision      Int
+  findings      Json?
+  summary       String?
+  approvedById  String?
+  approvedAt    DateTime?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+
+  auditReport AuditReport @relation(fields: [auditReportId], references: [id], onDelete: Cascade)
+  approvedBy  User?       @relation("AuditReportRevisionApprovedBy", fields: [approvedById], references: [id])
+  createdBy   User?       @relation("AuditReportRevisionCreatedBy", fields: [createdById], references: [id])
+
+  @@index([auditReportId])
+  @@map("audit_report_revisions")
+}
+
+enum ProficiencyScheduleStatus {
+  PLANEJADA
+  EM_EXECUCAO
+  REALIZADO
+}
+
 // Cronograma Anual de Ensaios de Proficiência (planejamento plurianual).
 model ProficiencySchedule {
-  id          String   @id @default(cuid())
+  id          String                     @id @default(cuid())
   matrix      TestMatrix
   testName    String
   method      String?
   provider    String?
-  accredited  Boolean  @default(false)
+  accredited  Boolean                    @default(false)
   frequency   String?
   year        Int
-  status      String? // texto livre (ex: "Planejado", "Realizado")
+  status      ProficiencyScheduleStatus? @default(PLANEJADA)
   createdById String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  updatedById String?
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
 
-  createdBy User? @relation(fields: [createdById], references: [id])
+  createdBy User? @relation("ProficiencyScheduleCreatedBy", fields: [createdById], references: [id])
+  updatedBy User? @relation("ProficiencyScheduleUpdatedBy", fields: [updatedById], references: [id])
 
   @@map("proficiency_schedules")
 }
@@ -1217,25 +1274,27 @@ enum ProficiencyEvaluation {
 
 // Relatório de Ensaio de Proficiência.
 model ProficiencyReport {
-  id              String                 @id @default(cuid())
-  code            String                 @unique // EP-XX/AA
-  round           String?
-  provider        String?
-  matrix          TestMatrix
-  parameter       String
-  method          String?
-  labCode         String?
-  assignedValue   Float?
-  labResult       Float?
-  zScore          Float?
-  enIndex         Float?
-  evaluation      ProficiencyEvaluation
-  action          String?
-  createdById     String?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  id            String                @id @default(cuid())
+  code          String                @unique // EP-XX/AA
+  round         String?
+  provider      String?
+  matrix        TestMatrix
+  parameter     String
+  method        String?
+  labCode       String?
+  assignedValue Float?
+  labResult     Float?
+  zScore        Float?
+  enIndex       Float?
+  evaluation    ProficiencyEvaluation
+  action        String?
+  createdById   String?
+  updatedById   String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
 
-  createdBy         User?               @relation(fields: [createdById], references: [id])
+  createdBy         User?              @relation("ProficiencyReportCreatedBy", fields: [createdById], references: [id])
+  updatedBy         User?              @relation("ProficiencyReportUpdatedBy", fields: [updatedById], references: [id])
   correctiveActions CorrectiveAction[]
 
   @@map("proficiency_reports")
@@ -1243,22 +1302,25 @@ model ProficiencyReport {
 
 // Registros e Treinamentos de um colaborador.
 model TrainingRecord {
-  id           String   @id @default(cuid())
-  code         String   @unique // TR-XX/AA
-  employeeId   String
-  trainings    Json? // [{tema, tipo, local, data, eficaz}]
-  supervisions Json? // [{atividade, parecer, observacoes}]
-  competencyChecklist Json? // [{item, conformidade, parecer}] (7 itens)
-  conclusion   String? // "APROVADO" | "REPROVADO"
-  signedById   String?
-  signedAt     DateTime?
-  createdById  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                  String    @id @default(cuid())
+  code                String    @unique // TR-XX/AA
+  employeeId          String
+  trainings           Json? // [{tema, tipo, local, data, eficaz}]
+  supervisions        Json? // [{atividade, parecer, observacoes}]
+  competencyChecklist Json? // [{item, conformity}] (8 itens fixos)
+  competencyOpinion   String? // Parecer único, abaixo do checklist de competência
+  conclusion          String? // "APROVADO" | "REPROVADO"
+  signedById          String?
+  signedAt            DateTime?
+  createdById         String?
+  updatedById         String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   employee  Employee @relation(fields: [employeeId], references: [id])
   signedBy  User?    @relation("TrainingRecordSignedBy", fields: [signedById], references: [id])
   createdBy User?    @relation("TrainingRecordCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?    @relation("TrainingRecordUpdatedBy", fields: [updatedById], references: [id])
 
   authorizations PersonnelAuthorization[]
 
@@ -1271,21 +1333,23 @@ enum PersonnelAuthorizationStatus {
 }
 
 model PersonnelAuthorization {
-  id               String                       @id @default(cuid())
-  employeeId       String
-  role             String? // função
-  education        String? // escolaridade
+  id                 String                       @id @default(cuid())
+  employeeId         String
+  role               String? // função
+  education          String? // escolaridade
   authorizedActivity String
-  authorizedAt     DateTime?
-  status           PersonnelAuthorizationStatus @default(EM_SUPERVISAO)
-  trainingRecordId String?
-  createdById      String?
-  createdAt        DateTime                     @default(now())
-  updatedAt        DateTime                     @updatedAt
+  authorizedAt       DateTime?
+  status             PersonnelAuthorizationStatus @default(EM_SUPERVISAO)
+  trainingRecordId   String?
+  createdById        String?
+  updatedById        String?
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
 
   employee       Employee        @relation(fields: [employeeId], references: [id])
   trainingRecord TrainingRecord? @relation(fields: [trainingRecordId], references: [id])
-  createdBy      User?           @relation(fields: [createdById], references: [id])
+  createdBy      User?           @relation("PersonnelAuthorizationCreatedBy", fields: [createdById], references: [id])
+  updatedBy      User?           @relation("PersonnelAuthorizationUpdatedBy", fields: [updatedById], references: [id])
 
   @@map("personnel_authorizations")
 }
@@ -1297,26 +1361,26 @@ enum SatisfactionSurveyStatus {
 }
 
 model SatisfactionSurvey {
-  id            String                   @id @default(cuid())
-  code          String                   @unique // PS-XX/AA
-  clientId      String
-  proposalId    String?
-  status        SatisfactionSurveyStatus @default(PENDENTE_ENVIO)
-  responseToken String?                  @unique
-  sentAt        DateTime?
-  respondedAt   DateTime?
-  ratingQuality   Int? // 1-5
-  ratingDeadline  Int? // 1-5
-  ratingService   Int? // 1-5
-  ratingReport    Int? // 1-5
-  comments        String?
+  id              String                   @id @default(cuid())
+  code            String                   @unique // PS-XX/AA
+  clientId        String
+  proposalId      String?
+  status          SatisfactionSurveyStatus @default(PENDENTE_ENVIO)
+  responseToken   String?                  @unique
+  sentAt          DateTime?
+  respondedAt     DateTime?
+  responses       Json? // respostas das 9 perguntas, chaveadas por pergunta
+  complaintsText  String? // caixa de texto livre "Reclamações"
+  suggestionsText String? // caixa de texto livre "Sugestões"
   createdById     String?
+  updatedById     String?
   createdAt       DateTime                 @default(now())
   updatedAt       DateTime                 @updatedAt
 
   client    Client    @relation(fields: [clientId], references: [id])
   proposal  Proposal? @relation(fields: [proposalId], references: [id])
-  createdBy User?     @relation(fields: [createdById], references: [id])
+  createdBy User?     @relation("SatisfactionSurveyCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?     @relation("SatisfactionSurveyUpdatedBy", fields: [updatedById], references: [id])
 
   complaints        Complaint[]
   correctiveActions CorrectiveAction[]
@@ -1337,32 +1401,34 @@ enum ComplaintEvaluation {
 }
 
 model Complaint {
-  id                   String               @id @default(cuid())
-  code                 String               @unique // REC-XX/AA
-  year                 Int
-  status               ComplaintStatus      @default(ABERTA)
-  receivedAt           DateTime
-  clientId             String?
-  reportNumber         String?
-  channel              String?
-  description          String
-  acknowledgedAt       DateTime?
-  evaluation           ComplaintEvaluation?
+  id                      String               @id @default(cuid())
+  code                    String               @unique // REC-XX/AA
+  year                    Int
+  status                  ComplaintStatus      @default(ABERTA)
+  receivedAt              DateTime
+  clientId                String?
+  reportNumber            String?
+  channel                 String?
+  description             String
+  acknowledgedAt          DateTime?
+  evaluation              ComplaintEvaluation?
   evaluationJustification String?
-  investigatorId       String?
-  finalOpinion         String?
-  clientResponseKey    String?
-  clientResponseFile   String?
-  satisfactionSurveyId String?
-  closedAt             DateTime?
-  createdById          String?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  investigatorId          String?
+  finalOpinion            String?
+  clientResponseKey       String?
+  clientResponseFile      String?
+  satisfactionSurveyId    String?
+  closedAt                DateTime?
+  createdById             String?
+  updatedById             String?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
 
   client             Client?             @relation(fields: [clientId], references: [id])
   investigator       User?               @relation("ComplaintInvestigator", fields: [investigatorId], references: [id])
   satisfactionSurvey SatisfactionSurvey? @relation(fields: [satisfactionSurveyId], references: [id])
   createdBy          User?               @relation("ComplaintCreatedBy", fields: [createdById], references: [id])
+  updatedBy          User?               @relation("ComplaintUpdatedBy", fields: [updatedById], references: [id])
 
   nonConformingWorks NonConformingWork[]
   correctiveActions  CorrectiveAction[]
@@ -1383,34 +1449,34 @@ enum NonConformityRecurrence {
 }
 
 model NonConformingWork {
-  id                    String                    @id @default(cuid())
-  code                  String                    @unique // TNC-XX/AA
-  year                  Int
-  status                NonConformingWorkStatus   @default(ABERTO)
-  complaintId           String?
-  identifiedAt          DateTime
-  sector                String?
-  origin                String?
-  affectedReference     String? // nº amostra/relatório/equipamento afetado
-  description           String
-  containmentActions    String?
-  hadImpact             Boolean?
-  affectedReports       String?
-  clientNotifiedAt      DateTime?
-  revisedReport         String?
-  proofStorageKey       String?
-  proofFileName         String?
-  authorizedById        String?
-  authorizedAt          DateTime?
-  recurrence            NonConformityRecurrence?
-  closedAt              DateTime?
-  createdById           String?
-  createdAt             DateTime                  @default(now())
-  updatedAt             DateTime                  @updatedAt
+  id                 String                   @id @default(cuid())
+  code               String                   @unique // TNC-XX/AA
+  year               Int
+  status             NonConformingWorkStatus  @default(ABERTO)
+  complaintId        String?
+  identifiedAt       DateTime
+  sector             String?
+  origin             String?
+  affectedReference  String? // nº amostra/relatório/equipamento afetado
+  description        String
+  containmentActions String?
+  hadImpact          Boolean?
+  affectedReports    String?
+  clientNotifiedAt   DateTime?
+  revisedReport      String?
+  proofStorageKey    String?
+  proofFileName      String?
+  authorizedById     String?
+  authorizedAt       DateTime?
+  recurrence         NonConformityRecurrence?
+  closedAt           DateTime?
+  createdById        String?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
 
-  complaint     Complaint? @relation(fields: [complaintId], references: [id])
-  authorizedBy  User?      @relation("NonConformingWorkAuthorizedBy", fields: [authorizedById], references: [id])
-  createdBy     User?      @relation("NonConformingWorkCreatedBy", fields: [createdById], references: [id])
+  complaint    Complaint? @relation(fields: [complaintId], references: [id])
+  authorizedBy User?      @relation("NonConformingWorkAuthorizedBy", fields: [authorizedById], references: [id])
+  createdBy    User?      @relation("NonConformingWorkCreatedBy", fields: [createdById], references: [id])
 
   correctiveActions CorrectiveAction[]
 
@@ -1442,42 +1508,65 @@ enum CorrectiveActionEffectiveness {
 }
 
 model CorrectiveAction {
-  id                   String                         @id @default(cuid())
-  code                 String                         @unique // AC-XX/AA
-  year                 Int
-  status               CorrectiveActionStatus         @default(ABERTA)
-  origin               CorrectiveActionOrigin
-  externalReference    String? // referência livre quando origem não tem vínculo no sistema
-  nonConformingWorkId  String?
-  complaintId          String?
-  proficiencyReportId  String?
-  satisfactionSurveyId String?
-  openedAt             DateTime
-  description          String
-  rootCauseAnalysis    String?
-  rootCauseModel       String? // "5_PORQUES" | "ISHIKAWA_6M"
-  scopeReview          Boolean?
-  scopeReviewNote      String?
-  actions              Json? // 5W2H simplificado: [{action, responsible, deadline, completedAt, status, attachmentKey}]
-  riskOpportunityId    String?
-  effectivenessAt      DateTime?
+  id                    String                         @id @default(cuid())
+  code                  String                         @unique // AC-XX/AA
+  year                  Int
+  status                CorrectiveActionStatus         @default(ABERTA)
+  origin                CorrectiveActionOrigin
+  externalReference     String? // referência livre quando origem não tem vínculo no sistema
+  nonConformingWorkId   String?
+  complaintId           String?
+  proficiencyReportId   String?
+  satisfactionSurveyId  String?
+  openedAt              DateTime
+  description           String
+  rootCauseAnalysis     String?
+  rootCauseModel        String? // "5_PORQUES" | "ISHIKAWA_6M"
+  scopeReview           Boolean?
+  scopeReviewNote       String?
+  actions               Json? // 5W2H simplificado: [{action, responsible, deadline, completedAt, status, attachmentKey}]
+  riskOpportunityId     String?
+  effectivenessAt       DateTime?
   effectivenessEvidence String?
-  effectiveness        CorrectiveActionEffectiveness?
-  effectivenessById    String?
-  closedAt             DateTime?
-  createdById          String?
-  createdAt            DateTime                       @default(now())
+  effectiveness         CorrectiveActionEffectiveness?
+  effectivenessById     String?
+  closedAt              DateTime?
+  closedById            String?
+  revision              Int                            @default(0)
+  createdById           String?
+  updatedById           String?
+  createdAt             DateTime                       @default(now())
   updatedAt             DateTime                       @updatedAt
 
-  nonConformingWork  NonConformingWork?  @relation(fields: [nonConformingWorkId], references: [id])
-  complaint          Complaint?          @relation(fields: [complaintId], references: [id])
-  proficiencyReport  ProficiencyReport?  @relation(fields: [proficiencyReportId], references: [id])
-  satisfactionSurvey SatisfactionSurvey? @relation(fields: [satisfactionSurveyId], references: [id])
-  riskOpportunity    RiskOpportunity?    @relation(fields: [riskOpportunityId], references: [id])
-  effectivenessBy    User?               @relation("CorrectiveActionEffectivenessBy", fields: [effectivenessById], references: [id])
-  createdBy          User?               @relation("CorrectiveActionCreatedBy", fields: [createdById], references: [id])
+  nonConformingWork  NonConformingWork?         @relation(fields: [nonConformingWorkId], references: [id])
+  complaint          Complaint?                 @relation(fields: [complaintId], references: [id])
+  proficiencyReport  ProficiencyReport?         @relation(fields: [proficiencyReportId], references: [id])
+  satisfactionSurvey SatisfactionSurvey?        @relation(fields: [satisfactionSurveyId], references: [id])
+  riskOpportunity    RiskOpportunity?           @relation(fields: [riskOpportunityId], references: [id])
+  effectivenessBy    User?                      @relation("CorrectiveActionEffectivenessBy", fields: [effectivenessById], references: [id])
+  closedBy           User?                      @relation("CorrectiveActionClosedBy", fields: [closedById], references: [id])
+  createdBy          User?                      @relation("CorrectiveActionCreatedBy", fields: [createdById], references: [id])
+  updatedBy          User?                      @relation("CorrectiveActionUpdatedBy", fields: [updatedById], references: [id])
+  revisions          CorrectiveActionRevision[]
 
   @@map("corrective_actions")
+}
+
+// Snapshot da ação corretiva no momento em que uma nova revisão é gerada
+// (exigido após o encerramento, caso a ação precise ser alterada).
+model CorrectiveActionRevision {
+  id                 String   @id @default(cuid())
+  correctiveActionId String
+  revision           Int
+  snapshot           Json // cópia integral dos campos da ação corretiva nesta revisão
+  createdById        String?
+  createdAt          DateTime @default(now())
+
+  correctiveAction CorrectiveAction @relation(fields: [correctiveActionId], references: [id], onDelete: Cascade)
+  createdBy        User?            @relation(fields: [createdById], references: [id])
+
+  @@index([correctiveActionId])
+  @@map("corrective_action_revisions")
 }
 
 enum RiskOpportunityType {
@@ -1497,17 +1586,17 @@ model RiskOpportunity {
   code                String              @unique // RO-XX/AA
   type                RiskOpportunityType
   area                RiskArea
-  process              String?
-  description          String
-  probability          Int // 1-5
-  impact               Int // 1-5
-  actionPlan           Json? // [{action, responsible, deadline, status, evidenceKey}]
-  residualProbability  Int?
-  residualImpact       Int?
-  reassessedAt         DateTime?
-  createdById          String?
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
+  process             String?
+  description         String
+  probability         Int // 1-5
+  impact              Int // 1-5
+  actionPlan          Json? // [{action, responsible, deadline, status, evidenceKey}]
+  residualProbability Int?
+  residualImpact      Int?
+  reassessedAt        DateTime?
+  createdById         String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 
   createdBy         User?              @relation(fields: [createdById], references: [id])
   correctiveActions CorrectiveAction[]
@@ -1516,12 +1605,12 @@ model RiskOpportunity {
 }
 
 model BackupPolicy {
-  id        String   @id @default(cuid())
-  enabled   Boolean  @default(true)
-  time1     String   @default("12:00")
-  time2     String   @default("16:00")
+  id          String   @id @default(cuid())
+  enabled     Boolean  @default(true)
+  time1       String   @default("12:00")
+  time2       String   @default("16:00")
   updatedById String?
-  updatedAt DateTime @updatedAt
+  updatedAt   DateTime @updatedAt
 
   updatedBy User? @relation(fields: [updatedById], references: [id])
 
@@ -1541,18 +1630,18 @@ enum BackupStatus {
 }
 
 model BackupLog {
-  id          String       @id @default(cuid())
-  code        String       @unique // BKP-XXXX
-  ranAt       DateTime     @default(now())
-  shift       BackupShift
-  scope       String?
-  status      BackupStatus @default(PENDENTE)
-  storageKey  String?
-  fileName    String?
-  errorMessage String?
+  id            String       @id @default(cuid())
+  code          String       @unique // BKP-XXXX
+  ranAt         DateTime     @default(now())
+  shift         BackupShift
+  scope         String?
+  status        BackupStatus @default(PENDENTE)
+  storageKey    String?
+  fileName      String?
+  errorMessage  String?
   triggeredById String?
 
-  triggeredBy User? @relation(fields: [triggeredById], references: [id])
+  triggeredBy      User?             @relation(fields: [triggeredById], references: [id])
   restorationTests RestorationTest[]
 
   @@map("backup_logs")
@@ -1564,13 +1653,13 @@ enum RestorationTestResult {
 }
 
 model RestorationTest {
-  id           String                 @id @default(cuid())
-  backupLogId  String
-  testedAt     DateTime
-  result       RestorationTestResult
-  notes        String?
+  id            String                @id @default(cuid())
+  backupLogId   String
+  testedAt      DateTime
+  result        RestorationTestResult
+  notes         String?
   responsibleId String?
-  createdAt    DateTime               @default(now())
+  createdAt     DateTime              @default(now())
 
   backupLog   BackupLog @relation(fields: [backupLogId], references: [id])
   responsible User?     @relation(fields: [responsibleId], references: [id])
@@ -1604,31 +1693,31 @@ enum EquipmentStatus {
 }
 
 model Equipment {
-  id                  String            @id @default(cuid())
-  code                String            @unique // digitado pelo usuário (ex: BAL-01) — alerta se já existir
-  name                String
-  category            EquipmentCategory
-  manufacturer        String?
-  model               String?
-  serialNumber        String?
-  location            EquipmentLocation
-  measuringRange      String? // faixa de medição/capacidade
-  resolution          String? // resolução/exatidão
-  receivedAt          DateTime? // data de recebimento/colocação em serviço
-  manualStorageKey    String?
-  manualFileName      String?
-  manualMimeType      String?
-  procedureReference  String? // instrução de operação (POP vinculado) — referência livre
-  photoStorageKey     String?
-  photoFileName       String?
-  photoMimeType       String?
-  status              EquipmentStatus   @default(EM_USO)
-  nextCalibrationAt   DateTime? // cache da próxima calibração, atualizado a cada novo certificado
-  createdById         String?
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
+  id                 String            @id @default(cuid())
+  code               String            @unique // digitado pelo usuário (ex: BAL-01) — alerta se já existir
+  name               String
+  category           EquipmentCategory
+  manufacturer       String?
+  model              String?
+  serialNumber       String?
+  location           EquipmentLocation
+  measuringRange     String? // faixa de medição/capacidade
+  resolution         String? // resolução/exatidão
+  receivedAt         DateTime? // data de recebimento/colocação em serviço
+  manualStorageKey   String?
+  manualFileName     String?
+  manualMimeType     String?
+  procedureReference String? // instrução de operação (POP vinculado) — referência livre
+  photoStorageKey    String?
+  photoFileName      String?
+  photoMimeType      String?
+  status             EquipmentStatus   @default(EM_USO)
+  nextCalibrationAt  DateTime? // cache da próxima calibração, atualizado a cada novo certificado
+  createdById        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
-  createdBy     User?                        @relation(fields: [createdById], references: [id])
+  createdBy     User?                      @relation(fields: [createdById], references: [id])
   calibrations  EquipmentCalibration[]
   verifications IntermediateVerification[]
   maintenances  EquipmentMaintenance[]
@@ -1647,21 +1736,21 @@ model EquipmentCalibration {
   equipmentId                String
   certificateNumber          String // Nº do certificado emitido pelo laboratório calibrador
   calibratingLab             String
-  accreditedRbc               Boolean            @default(false) // acreditado RBC/ISO 17025
-  calibrationDate             DateTime
-  frequencyMonths             Int
-  nextCalibrationAt           DateTime // calculada: calibrationDate + frequencyMonths
-  ema                          String? // erro máximo admissível
-  maxErrorFound                String? // maior erro + incerteza encontrada no certificado
-  correctionFactorApplicable   Boolean            @default(false)
-  correctionFactorValue        String?
-  certificateStorageKey        String?
-  certificateFileName          String?
-  certificateMimeType          String?
-  opinion                      CalibrationOpinion // parecer da análise crítica
-  createdById                  String?
-  createdAt                    DateTime           @default(now())
-  updatedAt                    DateTime           @updatedAt
+  accreditedRbc              Boolean            @default(false) // acreditado RBC/ISO 17025
+  calibrationDate            DateTime
+  frequencyMonths            Int
+  nextCalibrationAt          DateTime // calculada: calibrationDate + frequencyMonths
+  ema                        String? // erro máximo admissível
+  maxErrorFound              String? // maior erro + incerteza encontrada no certificado
+  correctionFactorApplicable Boolean            @default(false)
+  correctionFactorValue      String?
+  certificateStorageKey      String?
+  certificateFileName        String?
+  certificateMimeType        String?
+  opinion                    CalibrationOpinion // parecer da análise crítica
+  createdById                String?
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
 
   equipment Equipment @relation(fields: [equipmentId], references: [id])
   createdBy User?     @relation(fields: [createdById], references: [id])
@@ -1675,8 +1764,8 @@ enum VerificationResult {
 }
 
 model IntermediateVerification {
-  id                 String              @id @default(cuid())
-  code               String              @unique // VER-XX/AA
+  id                 String             @id @default(cuid())
+  code               String             @unique // VER-XX/AA
   equipmentId        String
   performedAt        DateTime
   standardUsed       String? // padrão/MRC utilizado
@@ -1689,7 +1778,7 @@ model IntermediateVerification {
   responsibleId      String?
   maintenanceId      String? // vincula a uma manutenção que exigia verificação interna pós-serviço
   createdById        String?
-  createdAt          DateTime            @default(now())
+  createdAt          DateTime           @default(now())
 
   equipment   Equipment             @relation(fields: [equipmentId], references: [id])
   responsible Employee?             @relation(fields: [responsibleId], references: [id])
@@ -1797,13 +1886,13 @@ model ServiceOrder {
   matrix     TestMatrix
   status     ServiceOrderStatus @default(AGUARDANDO_ANALISE_CRITICA)
 
-  campaignIndex        Int                @default(1)
-  totalCampaigns       Int                @default(1)
-  frequency            ContractFrequency  @default(PONTUAL)
-  campaignDurationDays Int                @default(1)
+  campaignIndex        Int               @default(1)
+  totalCampaigns       Int               @default(1)
+  frequency            ContractFrequency @default(PONTUAL)
+  campaignDurationDays Int               @default(1)
   scheduledStartDate   DateTime?
 
-  isSubcontractedPart  Boolean  @default(false)
+  isSubcontractedPart  Boolean @default(false)
   subcontractedLabName String?
   parentServiceOrderId String?
 
@@ -1820,10 +1909,10 @@ model ServiceOrder {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  proposal           Proposal      @relation(fields: [proposalId], references: [id])
-  analyzedBy         User?         @relation("ServiceOrderAnalyzedBy", fields: [analyzedById], references: [id])
-  createdBy          User?         @relation("ServiceOrderCreatedBy", fields: [createdById], references: [id])
-  parentServiceOrder ServiceOrder? @relation("ServiceOrderSubcontract", fields: [parentServiceOrderId], references: [id])
+  proposal           Proposal       @relation(fields: [proposalId], references: [id])
+  analyzedBy         User?          @relation("ServiceOrderAnalyzedBy", fields: [analyzedById], references: [id])
+  createdBy          User?          @relation("ServiceOrderCreatedBy", fields: [createdById], references: [id])
+  parentServiceOrder ServiceOrder?  @relation("ServiceOrderSubcontract", fields: [parentServiceOrderId], references: [id])
   subcontractedParts ServiceOrder[] @relation("ServiceOrderSubcontract")
 
   fieldCollections  FieldCollection[]
@@ -1842,23 +1931,23 @@ enum FieldCollectionStatus {
 // P1-D7, por exemplo). fieldData guarda os campos específicos de cada matriz
 // (chaminé, estação de qualidade do ar, ruído) em formato livre.
 model FieldCollection {
-  id                String                 @id @default(cuid())
-  code              String                 @unique // COL-XX/AA
-  serviceOrderId    String
-  collectionPointId String?
-  pointLabel        String
-  dayIndex          Int                    @default(1)
-  totalDays         Int                    @default(1)
-  scheduledAt       DateTime
-  performedAt       DateTime?
-  technicianId      String?
-  equipmentIds      Json? // string[] de Equipment.id utilizados
-  status            FieldCollectionStatus  @default(AGENDADA)
-  fieldData         Json? // leituras específicas da matriz (dinâmico)
+  id                     String                @id @default(cuid())
+  code                   String                @unique // COL-XX/AA
+  serviceOrderId         String
+  collectionPointId      String?
+  pointLabel             String
+  dayIndex               Int                   @default(1)
+  totalDays              Int                   @default(1)
+  scheduledAt            DateTime
+  performedAt            DateTime?
+  technicianId           String?
+  equipmentIds           Json? // string[] de Equipment.id utilizados
+  status                 FieldCollectionStatus @default(AGENDADA)
+  fieldData              Json? // leituras específicas da matriz (dinâmico)
   ringelmannObservations Json? // [{ time, grade, notes, photoStorageKey, photoFileName, photoMimeType }]
-  deviations        String?
-  gpsLatitude       String?
-  gpsLongitude      String?
+  deviations             String?
+  gpsLatitude            String?
+  gpsLongitude           String?
 
   // Declaração de Consumo de Combustível e Regime Operacional (assinada)
   fuelType               String?
@@ -1905,22 +1994,22 @@ enum SampleDisposal {
 // para parâmetros marcados como Local = Laboratório (item 7.4). Cada linha é
 // uma amostra/réplica individual (A1/A2/A3/BR ou D1..D7/BR).
 model Sample {
-  id                   String             @id @default(cuid())
-  code                 String             @unique // AMO-XX/AA
+  id                   String            @id @default(cuid())
+  code                 String            @unique // AMO-XX/AA
   fieldCollectionId    String
   testId               String?
   parameterLabel       String
   mediaLabel           String?
   replicateLabel       String
-  destination          SampleDestination  @default(INTERNA)
+  destination          SampleDestination @default(INTERNA)
   subcontractedLabName String?
   receivedAt           DateTime?
   integrity            SampleIntegrity?
   integrityNotes       String?
   disposal             SampleDisposal?
   disposalAt           DateTime?
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   fieldCollection FieldCollection @relation(fields: [fieldCollectionId], references: [id])
   test            Test?           @relation(fields: [testId], references: [id])

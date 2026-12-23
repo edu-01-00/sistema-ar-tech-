@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
         mimeType,
         size,
         createdById: session.user.id,
+        updatedById: session.user.id,
       },
     });
 

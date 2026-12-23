@@ -15,12 +15,11 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       where: { id: params.id },
       data: {
         rootCauseAnalysis: data.rootCauseAnalysis,
-        rootCauseModel: data.rootCauseModel || null,
         scopeReview: data.scopeReview,
         scopeReviewNote: data.scopeReviewNote || null,
         actions: data.actions ?? [],
-        riskOpportunityId: data.riskOpportunityId || null,
         status: existing.status === "ABERTA" ? "EM_EXECUCAO" : existing.status,
+        updatedById: session.user.id,
       },
     });
 

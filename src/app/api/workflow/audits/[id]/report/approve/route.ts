@@ -13,7 +13,7 @@ export async function POST(_request: Request, { params }: { params: { id: string
       where: { id: program.report.id },
       data: { approvedById: session.user.id, approvedAt: new Date() },
     });
-    const updatedProgram = await prisma.auditProgram.update({ where: { id: program.id }, data: { status: "REALIZADA" } });
+    const updatedProgram = await prisma.auditProgram.update({ where: { id: program.id }, data: { status: "REALIZADA", updatedById: session.user.id } });
 
     await writeAuditLog({
       userId: session.user.id,

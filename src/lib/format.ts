@@ -19,6 +19,17 @@ export const MATRIX_LABELS: Record<string, string> = {
   RUIDO_AMBIENTAL: "Ruído Ambiental",
 };
 
+export const DOCUMENT_MATRIX_LABELS: Record<string, string> = {
+  ...MATRIX_LABELS,
+  SGQ: "SGQ",
+};
+
+// Formata número substituindo ponto por vírgula (padrão brasileiro), sem alterar o valor.
+export function formatDecimalComma(value: number | string | null | undefined): string {
+  if (value == null || value === "") return "-";
+  return String(value).replace(".", ",");
+}
+
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   A_VISTA: "À vista",
   PARCELADO: "Parcelado",
@@ -174,6 +185,18 @@ export const PROFICIENCY_EVALUATION_COLORS: Record<string, string> = {
   INSATISFATORIO: "bg-red-100 text-red-700",
 };
 
+export const PROFICIENCY_SCHEDULE_STATUS_LABELS: Record<string, string> = {
+  PLANEJADA: "Planejada",
+  EM_EXECUCAO: "Em execução",
+  REALIZADO: "Realizado",
+};
+
+export const PROFICIENCY_SCHEDULE_STATUS_COLORS: Record<string, string> = {
+  PLANEJADA: "bg-gray-100 text-gray-700",
+  EM_EXECUCAO: "bg-amber-100 text-amber-700",
+  REALIZADO: "bg-green-100 text-green-700",
+};
+
 export const PERSONNEL_AUTHORIZATION_STATUS_LABELS: Record<string, string> = {
   AUTORIZADO: "Autorizado",
   EM_SUPERVISAO: "Em supervisão",
@@ -213,6 +236,27 @@ export const COMPLAINT_STATUS_COLORS: Record<string, string> = {
 export const COMPLAINT_EVALUATION_LABELS: Record<string, string> = {
   PROCEDENTE: "Procedente",
   IMPROCEDENTE: "Improcedente",
+};
+
+export const SATISFACTION_SCALE_LABELS: Record<string, string> = {
+  SATISFEITO: "Satisfeito",
+  MUITO_SATISFEITO: "Muito Satisfeito",
+  REGULAR: "Regular",
+  INSATISFEITO: "Insatisfeito",
+  MUITO_INSATISFEITO: "Muito Insatisfeito",
+};
+
+export const REFERRAL_SOURCE_LABELS: Record<string, string> = {
+  SITE: "Site",
+  REDE_SOCIAL: "Rede social",
+  INDICACAO_TERCEIROS: "Indicação de terceiros",
+  OUTRO: "Outro",
+};
+
+export const CORRECTIVE_ACTION_PLAN_STATUS_LABELS: Record<string, string> = {
+  INICIADA: "Iniciada",
+  ANDAMENTO: "Andamento",
+  FINALIZADA: "Finalizada",
 };
 
 export const NON_CONFORMING_WORK_STATUS_LABELS: Record<string, string> = {

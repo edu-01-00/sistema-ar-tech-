@@ -9,7 +9,9 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { JsonRowsEditor } from "@/components/workflow/JsonRowsEditor";
+import { SectionUpdatedBadge } from "@/components/workflow/SectionUpdatedBadge";
 import { PERSONNEL_AUTHORIZATION_STATUS_LABELS, PERSONNEL_AUTHORIZATION_STATUS_COLORS } from "@/lib/format";
+import { COMPETENCY_CHECKLIST_ITEMS, SPECIFIC_AUTHORIZATION_ITEMS } from "@/lib/validations/workflow-sgq";
 
 export interface TrainingRecordRow {
   id: string;
@@ -19,6 +21,7 @@ export interface TrainingRecordRow {
   trainings: unknown;
   supervisions: unknown;
   competencyChecklist: unknown;
+  competencyOpinion: string | null;
   conclusion: string | null;
 }
 
@@ -29,11 +32,20 @@ export interface PersonnelAuthorizationRow {
   role: string | null;
   education: string | null;
   authorizedActivity: string;
+  authorizedAt: string | Date | null;
   status: string;
   trainingRecord?: { code: string } | null;
 }
 
-const emptyTrainingForm = { employeeId: "", trainings: [] as Record<string, string | boolean>[], supervisions: [] as Record<string, string | boolean>[], competencyChecklist: [] as Record<string, string | boolean>[], conclusion: "" };
+export interface TrainingEmployee {
+  id: string;
+  name: string;
+  position: string | null;
+  sector: string | null;
+  specificAuthorizations: unknown;
+}
+
+const emptyTrainingForm = { employeeId: "", trainings: [] as Record<string, string | boolean>[], supervisions: [] as Record<string, string | boolean>[], competencyChecklist: COMPETENCY_CHECKLIST_ITEMS.map((item) => ({ item, conformity: "" })), competencyOpinion: "", conclusion: "" };
 const emptyAuthForm = { employeeId: "", role: "", education: "", authorizedActivity: "", authorizedAt: "", status: "EM_SUPERVISAO", trainingRecordId: "" };
 
 export function TrainingsPanel({
@@ -41,11 +53,15 @@ export function TrainingsPanel({
   authorizations,
   employees,
   canManage,
+  lastUpdatedAt,
+  lastUpdatedByName,
 }: {
   records: TrainingRecordRow[];
   authorizations: PersonnelAuthorizationRow[];
-  employees: { id: string; name: string }[];
+  employees: TrainingEmployee[];
   canManage: boolean;
+  lastUpdatedAt: string | Date | null;
+  lastUpdatedByName: string | null;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"records" | "auth">("records");
@@ -55,15 +71,19 @@ export function TrainingsPanel({
   const [creatingAuth, setCreatingAuth] = useState(false);
   const [editingAuth, setEditingAuth] = useState<PersonnelAuthorizationRow | null>(null);
   const [authForm, setAuthForm] = useState(emptyAuthForm);
+  const [specificFor, setSpecificFor] = useState<TrainingEmployee | null>(null);
+  const [specificSelection, setSpecificSelection] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function openEditRecord(r: TrainingRecordRow) {
+    const existingChecklist = (r.competencyChecklist as { item: string; conformity: string }[]) ?? [];
     setRecordForm({
       employeeId: r.employeeId,
       trainings: (r.trainings as Record<string, string | boolean>[]) ?? [],
       supervisions: (r.supervisions as Record<string, string | boolean>[]) ?? [],
-      competencyChecklist: (r.competencyChecklist as Record<string, string | boolean>[]) ?? [],
+      competencyChecklist: COMPETENCY_CHECKLIST_ITEMS.map((item) => ({ item, conformity: existingChecklist.find((c) => c.item === item)?.conformity ?? "" })),
+      competencyOpinion: r.competencyOpinion ?? "",
       conclusion: r.conclusion ?? "",
     });
     setEditingRecord(r);
@@ -83,6 +103,10 @@ export function TrainingsPanel({
     setCreatingRecord(false);
     setEditingRecord(null);
     router.refresh();
+  }
+
+  function employeeForId(id: string) {
+    return employees.find((e) => e.id === id) ?? null;
   }
 
   function openEditAuth(a: PersonnelAuthorizationRow) {
@@ -114,9 +138,36 @@ export function TrainingsPanel({
     router.refresh();
   }
 
+  function openSpecific(e: TrainingEmployee) {
+    setSpecificFor(e);
+    setSpecificSelection(Array.isArray(e.specificAuthorizations) ? (e.specificAuthorizations as string[]) : []);
+  }
+
+  async function handleSaveSpecific() {
+    if (!specificFor) return;
+    setSaving(true);
+    setError(null);
+    const res = await fetch(`/api/workflow/employees/${specificFor.id}/specific-authorizations`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ specificAuthorizations: specificSelection }),
+    });
+    setSaving(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error ?? "Não foi possível salvar.");
+      return;
+    }
+    setSpecificFor(null);
+    router.refresh();
+  }
+
   return (
     <div className="card p-5">
-      <h2 className="text-sm font-semibold text-gray-800 mb-3">Treinamentos</h2>
+      <div className="mb-3">
+        <h2 className="text-sm font-semibold text-gray-800">Treinamentos</h2>
+        <SectionUpdatedBadge updatedAt={lastUpdatedAt} updatedByName={lastUpdatedByName} />
+      </div>
       <div className="flex gap-1.5 mb-4">
         <button onClick={() => setTab("records")} className={clsx("px-3 py-1.5 rounded-md text-xs font-medium", tab === "records" ? "bg-brand-600 text-white" : "bg-gray-100 text-gray-600")}>
           Registros e Treinamentos
@@ -203,7 +254,8 @@ export function TrainingsPanel({
                 <thead>
                   <tr>
                     <th>Colaborador</th>
-                    <th>Função</th>
+                    <th>Cargo/Função</th>
+                    <th>Setor</th>
                     <th>Atividade autorizada</th>
                     <th>Status</th>
                     <th></th>
@@ -214,6 +266,7 @@ export function TrainingsPanel({
                     <tr key={a.id}>
                       <td className="font-medium text-gray-800">{a.employee.name}</td>
                       <td>{a.role ?? "-"}</td>
+                      <td>{a.education ?? "-"}</td>
                       <td>{a.authorizedActivity}</td>
                       <td>
                         <Badge className={PERSONNEL_AUTHORIZATION_STATUS_COLORS[a.status]}>{PERSONNEL_AUTHORIZATION_STATUS_LABELS[a.status]}</Badge>
@@ -231,6 +284,42 @@ export function TrainingsPanel({
               </table>
             </div>
           )}
+
+          <div className="border-t border-gray-200 mt-5 pt-4">
+            <h3 className="text-sm font-semibold text-gray-800 mb-2">Outras Autorizações Específicas</h3>
+            <p className="text-xs text-gray-500 mb-2">Selecione um colaborador para indicar quais outras atividades específicas ele pode executar.</p>
+            <div className="overflow-x-auto">
+              <table className="table-base">
+                <thead>
+                  <tr>
+                    <th>Colaborador</th>
+                    <th>Autorizações específicas</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {employees.map((e) => {
+                    const selected = Array.isArray(e.specificAuthorizations) ? (e.specificAuthorizations as string[]) : [];
+                    return (
+                      <tr key={e.id}>
+                        <td className="font-medium text-gray-800">{e.name}</td>
+                        <td className="text-xs text-gray-600">
+                          {selected.length === 0 ? "-" : selected.map((k) => SPECIFIC_AUTHORIZATION_ITEMS.find((i) => i.key === k)?.label ?? k).join("; ")}
+                        </td>
+                        <td>
+                          {canManage && (
+                            <button className="text-brand-600 hover:underline text-xs" onClick={() => openSpecific(e)}>
+                              Editar
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </>
       )}
 
@@ -251,9 +340,9 @@ export function TrainingsPanel({
             <Field label="Treinamentos">
               <JsonRowsEditor
                 columns={[
-                  { key: "topic", label: "Tema" },
-                  { key: "type", label: "Tipo" },
-                  { key: "place", label: "Local" },
+                  { key: "topic", label: "Tema", type: "textarea" },
+                  { key: "type", label: "Tipo", type: "select", options: [{ value: "Teórico", label: "Teórico" }, { value: "Prático", label: "Prático" }, { value: "Teórico/Prático", label: "Teórico/Prático" }] },
+                  { key: "place", label: "Local", type: "select", options: [{ value: "Interno", label: "Interno" }, { value: "Externo", label: "Externo" }] },
                   { key: "date", label: "Data", type: "date" },
                   { key: "effective", label: "Eficaz", type: "checkbox" },
                 ]}
@@ -264,24 +353,39 @@ export function TrainingsPanel({
             <Field label="Supervisão">
               <JsonRowsEditor
                 columns={[
-                  { key: "activity", label: "Atividade" },
+                  { key: "activity", label: "Atividade", type: "textarea" },
                   { key: "opinion", label: "Parecer", type: "select", options: [{ value: "Apto", label: "Apto" }, { value: "Necessita supervisão", label: "Necessita supervisão" }, { value: "Novo treinamento", label: "Novo treinamento" }] },
-                  { key: "notes", label: "Observações" },
+                  { key: "notes", label: "Observações", type: "textarea" },
                 ]}
                 rows={recordForm.supervisions}
                 onChange={(rows) => setRecordForm((f) => ({ ...f, supervisions: rows }))}
               />
             </Field>
             <Field label="Monitoramento de Competência">
-              <JsonRowsEditor
-                columns={[
-                  { key: "item", label: "Item" },
-                  { key: "conformity", label: "Conformidade", type: "select", options: [{ value: "Conforme", label: "Conforme" }, { value: "Não conforme", label: "Não conforme" }, { value: "Não aplicável", label: "Não aplicável" }] },
-                  { key: "opinion", label: "Parecer" },
-                ]}
-                rows={recordForm.competencyChecklist}
-                onChange={(rows) => setRecordForm((f) => ({ ...f, competencyChecklist: rows }))}
-              />
+              <div className="border border-gray-200 rounded-md divide-y divide-gray-100">
+                {recordForm.competencyChecklist.map((row, i) => (
+                  <div key={row.item} className="flex items-center justify-between gap-3 p-2">
+                    <span className="text-xs text-gray-700">{row.item}</span>
+                    <select
+                      className="input text-xs w-48 shrink-0"
+                      value={row.conformity}
+                      onChange={(e) =>
+                        setRecordForm((f) => ({
+                          ...f,
+                          competencyChecklist: f.competencyChecklist.map((c, idx) => (idx === i ? { ...c, conformity: e.target.value } : c)),
+                        }))
+                      }
+                    >
+                      <option value="">-</option>
+                      <option value="Conforme">Conforme</option>
+                      <option value="Não conforme">Não conforme</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </Field>
+            <Field label="Parecer">
+              <textarea className="input" rows={4} value={recordForm.competencyOpinion} onChange={(e) => setRecordForm((f) => ({ ...f, competencyOpinion: e.target.value }))} />
             </Field>
             <Field label="Conclusão">
               <select className="input" value={recordForm.conclusion} onChange={(e) => setRecordForm((f) => ({ ...f, conclusion: e.target.value }))}>
@@ -302,7 +406,14 @@ export function TrainingsPanel({
           <div className="space-y-3">
             {error && <p className="text-xs text-red-600">{error}</p>}
             <Field label="Colaborador" required>
-              <select className="input" value={authForm.employeeId} onChange={(e) => setAuthForm((f) => ({ ...f, employeeId: e.target.value }))}>
+              <select
+                className="input"
+                value={authForm.employeeId}
+                onChange={(e) => {
+                  const emp = employeeForId(e.target.value);
+                  setAuthForm((f) => ({ ...f, employeeId: e.target.value, role: emp?.position ?? f.role, education: emp?.sector ?? f.education }));
+                }}
+              >
                 <option value="">-</option>
                 {employees.map((e) => (
                   <option key={e.id} value={e.id}>
@@ -312,10 +423,10 @@ export function TrainingsPanel({
               </select>
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Função">
+              <Field label="Cargo/Função">
                 <input className="input" value={authForm.role} onChange={(e) => setAuthForm((f) => ({ ...f, role: e.target.value }))} />
               </Field>
-              <Field label="Escolaridade">
+              <Field label="Setor">
                 <input className="input" value={authForm.education} onChange={(e) => setAuthForm((f) => ({ ...f, education: e.target.value }))} />
               </Field>
             </div>
@@ -336,7 +447,34 @@ export function TrainingsPanel({
                 </select>
               </Field>
             </div>
+            <p className="text-xs text-amber-600">A autorização de qualquer atividade só pode ser feita por quem possuir permissão de gestão do SGQ (Gerente do Laboratório/Gerente da Qualidade).</p>
             <button className="btn-primary w-full" disabled={saving} onClick={handleSubmitAuth}>
+              {saving ? "Salvando..." : "Salvar"}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {specificFor && (
+        <Modal title={`Outras Autorizações Específicas — ${specificFor.name}`} onClose={() => setSpecificFor(null)}>
+          <div className="space-y-3">
+            {error && <p className="text-xs text-red-600">{error}</p>}
+            <div className="space-y-2">
+              {SPECIFIC_AUTHORIZATION_ITEMS.map((item) => (
+                <label key={item.key} className="flex items-start gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={specificSelection.includes(item.key)}
+                    onChange={(e) =>
+                      setSpecificSelection((sel) => (e.target.checked ? [...sel, item.key] : sel.filter((k) => k !== item.key)))
+                    }
+                  />
+                  {item.label}
+                </label>
+              ))}
+            </div>
+            <button className="btn-primary w-full" disabled={saving} onClick={handleSaveSpecific}>
               {saving ? "Salvando..." : "Salvar"}
             </button>
           </div>

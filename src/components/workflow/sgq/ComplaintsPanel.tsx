@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { formatDate, COMPLAINT_STATUS_LABELS, COMPLAINT_STATUS_COLORS, COMPLAINT_EVALUATION_LABELS } from "@/lib/format";
+import { SectionUpdatedBadge } from "@/components/workflow/SectionUpdatedBadge";
 
 export interface ComplaintRow {
   id: string;
@@ -35,11 +36,15 @@ export function ComplaintsPanel({
   clients,
   users,
   canManage,
+  lastUpdatedAt,
+  lastUpdatedByName,
 }: {
   complaints: ComplaintRow[];
   clients: { id: string; corporateName: string }[];
   users: { id: string; name: string }[];
   canManage: boolean;
+  lastUpdatedAt: string | Date | null;
+  lastUpdatedByName: string | null;
 }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
@@ -129,7 +134,10 @@ export function ComplaintsPanel({
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <h2 className="text-sm font-semibold text-gray-800">Reclamação</h2>
+        <div>
+          <h2 className="text-sm font-semibold text-gray-800">Reclamação</h2>
+          <SectionUpdatedBadge updatedAt={lastUpdatedAt} updatedByName={lastUpdatedByName} />
+        </div>
         {canManage && (
           <button
             className="btn-primary text-sm"

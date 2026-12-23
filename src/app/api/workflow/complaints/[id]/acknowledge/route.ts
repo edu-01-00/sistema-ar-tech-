@@ -14,7 +14,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     const complaint = await prisma.complaint.update({
       where: { id: params.id },
-      data: { acknowledgedAt: data.acknowledgedAt, status: "EM_INVESTIGACAO" },
+      data: { acknowledgedAt: data.acknowledgedAt, status: "EM_INVESTIGACAO", updatedById: session.user.id },
     });
 
     await writeAuditLog({ userId: session.user.id, action: "ACKNOWLEDGE", entityType: "Complaint", entityId: complaint.id, description: `Recebimento da Reclamação ${complaint.code} confirmado.` });

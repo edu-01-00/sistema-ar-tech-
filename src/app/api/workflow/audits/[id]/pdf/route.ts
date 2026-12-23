@@ -12,6 +12,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   try {
     await requirePermission("workflow_sgq.view");
     const doc = request.nextUrl.searchParams.get("doc") === "report" ? "report" : "plan";
+    const revisionId = request.nextUrl.searchParams.get("revisionId");
 
     const program = await prisma.auditProgram.findUnique({
       where: { id: params.id },
@@ -22,6 +23,15 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       },
     });
     if (!program) throw new ApiError("Auditoria não encontrada.", 404);
+
+    let reportSnapshot: { findings: unknown; summary: string | null; approvedBy: { name: string } | null; approvedAt: Date | null } | null = program.report;
+    let revisionLabel = program.report ? program.report.revision : 0;
+    if (revisionId && doc === "report") {
+      const revision = await prisma.auditReportRevision.findUnique({ where: { id: revisionId }, include: { approvedBy: { select: { name: true } } } });
+      if (!revision || revision.auditReportId !== program.report?.id) throw new ApiError("Revisão não encontrada.", 404);
+      reportSnapshot = { findings: revision.findings, summary: revision.summary, approvedBy: revision.approvedBy, approvedAt: revision.approvedAt };
+      revisionLabel = revision.revision;
+    }
 
     const company = await prisma.company.findFirst();
     const logoDataUri = await getCompanyLogoDataUri(company);
@@ -48,9 +58,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
           </tbody>
         </table>`;
     } else {
-      if (!program.report) throw new ApiError("Esta auditoria ainda não possui um Relatório de Auditoria preenchido.", 422);
-      title = "Relatório de Auditoria";
-      const findings = (program.report.findings as { requirement?: string; verified?: string; evidence?: string; result?: string; action?: string }[]) ?? [];
+      if (!reportSnapshot) throw new ApiError("Esta auditoria ainda não possui um Relatório de Auditoria preenchido.", 422);
+      title = revisionId ? "Relatório de Auditoria (revisão obsoleta)" : "Relatório de Auditoria";
+      const findings = (reportSnapshot.findings as { requirement?: string; verified?: string; evidence?: string; result?: string; action?: string }[]) ?? [];
       bodyHtml = `
         <table class="data">
           <tr><th>Área</th><td>${AUDIT_AREA_LABELS[program.area]}</td><th>Tipo</th><td>${AUDIT_TYPE_LABELS[program.type]}</td></tr>
@@ -70,15 +80,16 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
           </tbody>
         </table>
         <div class="section-title">Parecer do Auditor</div>
-        <p>${nl2br(program.report.summary)}</p>
+        <p>${nl2br(reportSnapshot.summary)}</p>
         <table class="data">
-          <tr><th>Aprovado por</th><td>${escapeHtml(program.report.approvedBy?.name) || "Pendente"}</td><th>Data de aprovação</th><td>${program.report.approvedAt ? formatDateTime(program.report.approvedAt) : "Pendente"}</td></tr>
+          <tr><th>Aprovado por</th><td>${escapeHtml(reportSnapshot.approvedBy?.name) || "Pendente"}</td><th>Data de aprovação</th><td>${reportSnapshot.approvedAt ? formatDateTime(reportSnapshot.approvedAt) : "Pendente"}</td></tr>
         </table>`;
     }
 
-    const html = buildWorkflowDocumentHtml({ title, code: program.code, company, logoDataUri, bodyHtml });
+    const code = doc === "report" ? `${program.code}_R${String(revisionLabel).padStart(2, "0")}` : program.code;
+    const html = buildWorkflowDocumentHtml({ title, code, company, logoDataUri, bodyHtml });
     const pdf = await renderHtmlToPdf(html);
-    return buildFileDownloadResponse(pdf, `${program.code}-${doc}.pdf`, "application/pdf");
+    return buildFileDownloadResponse(pdf, `${code}-${doc}.pdf`, "application/pdf");
   } catch (error) {
     return handleApiError(error);
   }

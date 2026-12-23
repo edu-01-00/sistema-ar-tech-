@@ -20,6 +20,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
         authorizedAt: data.authorizedAt || null,
         status: data.status,
         trainingRecordId: data.trainingRecordId || null,
+        updatedById: session.user.id,
       },
       include: { employee: { select: { name: true } } },
     });

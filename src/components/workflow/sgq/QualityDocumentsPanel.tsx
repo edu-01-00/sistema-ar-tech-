@@ -7,14 +7,22 @@ import { Field } from "@/components/ui/Field";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { SectionUpdatedBadge } from "@/components/workflow/SectionUpdatedBadge";
 import {
   formatDate,
   formatDateTime,
-  MATRIX_LABELS,
+  DOCUMENT_MATRIX_LABELS,
   QUALITY_DOCUMENT_TYPE_LABELS,
   QUALITY_DOCUMENT_STATUS_LABELS,
   QUALITY_DOCUMENT_STATUS_COLORS,
 } from "@/lib/format";
+
+export interface QualityDocumentRevisionRow {
+  id: string;
+  revision: number;
+  fileName: string | null;
+  createdAt: string | Date;
+}
 
 export interface QualityDocumentRow {
   id: string;
@@ -29,12 +37,17 @@ export interface QualityDocumentRow {
   fileName: string | null;
   vigenciaAt: string | Date | null;
   nextRevisionAt: string | Date | null;
+  controlledCopies: unknown;
   createdBy?: { name: string } | null;
   updatedBy?: { name: string } | null;
   updatedAt: string | Date;
+  revisions?: QualityDocumentRevisionRow[];
 }
 
+type ControlledCopy = { holder: string; location?: string; deliveredAt?: string };
+
 const emptyForm = {
+  code: "",
   name: "",
   type: "PROCEDIMENTO",
   matrix: "",
@@ -42,9 +55,12 @@ const emptyForm = {
   externalLink: "",
   vigenciaAt: "",
   nextRevisionAt: "",
+  hasControlledCopies: false,
+  controlledCopies: [] as ControlledCopy[],
+  generateRevision: true,
 };
 
-export function QualityDocumentsPanel({ documents, canManage }: { documents: QualityDocumentRow[]; canManage: boolean }) {
+export function QualityDocumentsPanel({ documents, canManage, lastUpdatedAt, lastUpdatedByName }: { documents: QualityDocumentRow[]; canManage: boolean; lastUpdatedAt: string | Date | null; lastUpdatedByName: string | null }) {
   const router = useRouter();
   const [editing, setEditing] = useState<QualityDocumentRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -60,7 +76,9 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
   }
 
   function openEdit(doc: QualityDocumentRow) {
+    const copies = Array.isArray(doc.controlledCopies) ? (doc.controlledCopies as ControlledCopy[]) : [];
     setForm({
+      code: doc.code,
       name: doc.name,
       type: doc.type,
       matrix: doc.matrix ?? "",
@@ -68,8 +86,24 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
       externalLink: doc.externalLink ?? "",
       vigenciaAt: doc.vigenciaAt ? String(doc.vigenciaAt).slice(0, 10) : "",
       nextRevisionAt: doc.nextRevisionAt ? String(doc.nextRevisionAt).slice(0, 10) : "",
+      hasControlledCopies: copies.length > 0,
+      controlledCopies: copies,
+      generateRevision: true,
     });
     setEditing(doc);
+  }
+
+  async function openView(doc: QualityDocumentRow) {
+    setViewing(doc);
+    const res = await fetch(`/api/workflow/quality-documents/${doc.id}`);
+    if (res.ok) {
+      const data = await res.json();
+      setViewing(data.document);
+    }
+  }
+
+  function updateCopy(index: number, patch: Partial<ControlledCopy>) {
+    setForm((f) => ({ ...f, controlledCopies: f.controlledCopies.map((c, i) => (i === index ? { ...c, ...patch } : c)) }));
   }
 
   async function handleSubmit() {
@@ -79,6 +113,7 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
     fd.append(
       "data",
       JSON.stringify({
+        code: form.code,
         name: form.name,
         type: form.type,
         matrix: form.matrix || null,
@@ -86,6 +121,8 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
         externalLink: form.externalLink || null,
         vigenciaAt: form.vigenciaAt || null,
         nextRevisionAt: form.nextRevisionAt || null,
+        controlledCopies: form.hasControlledCopies ? form.controlledCopies : [],
+        generateRevision: form.generateRevision,
       }),
     );
     if (fileRef.current?.files?.[0]) fd.append("file", fileRef.current.files[0]);
@@ -123,6 +160,7 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
         <div>
           <h2 className="text-sm font-semibold text-gray-800">Lista Mestra de Documentos</h2>
           <p className="text-xs text-gray-500 mt-0.5">Manuais, procedimentos, instruções de trabalho e formulários do SGQ.</p>
+          <SectionUpdatedBadge updatedAt={lastUpdatedAt} updatedByName={lastUpdatedByName} />
         </div>
         {canManage && (
           <button className="btn-primary text-sm" onClick={openCreate}>
@@ -159,7 +197,7 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
                   <td className="font-medium text-gray-800 whitespace-nowrap">{d.code}</td>
                   <td>{d.name}</td>
                   <td>{QUALITY_DOCUMENT_TYPE_LABELS[d.type] ?? d.type}</td>
-                  <td>{d.matrix ? MATRIX_LABELS[d.matrix] : "-"}</td>
+                  <td>{d.matrix ? DOCUMENT_MATRIX_LABELS[d.matrix] : "-"}</td>
                   <td>{d.revision}</td>
                   <td>
                     <Badge className={QUALITY_DOCUMENT_STATUS_COLORS[d.status]}>{QUALITY_DOCUMENT_STATUS_LABELS[d.status] ?? d.status}</Badge>
@@ -170,13 +208,13 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
                     {d.updatedBy?.name ? ` · ${d.updatedBy.name}` : ""}
                   </td>
                   <td className="whitespace-nowrap">
-                    <button className="text-brand-600 hover:underline text-xs mr-2" onClick={() => setViewing(d)}>
+                    <button className="text-brand-600 hover:underline text-xs mr-2" onClick={() => openView(d)}>
                       Ver
                     </button>
                     {canManage && (
                       <>
                         <button className="text-brand-600 hover:underline text-xs mr-2" onClick={() => openEdit(d)}>
-                          Revisar
+                          Editar
                         </button>
                         <button className="text-red-600 hover:underline text-xs" onClick={() => handleToggleObsolete(d)}>
                           {d.status === "VIGENTE" ? "Obsoletar" : "Reativar"}
@@ -205,23 +243,59 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
             )}
             {viewing.fileName && (
               <p>
-                Arquivo:{" "}
+                Arquivo vigente:{" "}
                 <a href={`/api/workflow/quality-documents/${viewing.id}/download`} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">
                   {viewing.fileName}
                 </a>
               </p>
+            )}
+            {Array.isArray(viewing.controlledCopies) && (viewing.controlledCopies as ControlledCopy[]).length > 0 && (
+              <div>
+                <p className="font-medium text-gray-700 text-xs mb-1">Cópias controladas</p>
+                <ul className="text-xs text-gray-600 list-disc list-inside">
+                  {(viewing.controlledCopies as ControlledCopy[]).map((c, i) => (
+                    <li key={i}>
+                      {c.holder} {c.location ? `— ${c.location}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {viewing.revisions && viewing.revisions.length > 0 && (
+              <div className="border-t border-gray-200 pt-3">
+                <p className="font-medium text-gray-700 text-xs mb-1">Revisões obsoletas</p>
+                <ul className="text-xs space-y-1">
+                  {viewing.revisions.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between">
+                      <span>
+                        Revisão {r.revision} — {formatDateTime(r.createdAt)}
+                      </span>
+                      {r.fileName && (
+                        <a href={`/api/workflow/quality-documents/${viewing.id}/revisions/${r.id}/download`} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">
+                          Ver PDF
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
         </Modal>
       )}
 
       {open && (
-        <Modal title={editing ? "Revisar documento" : "Novo documento"} onClose={() => (setCreating(false), setEditing(null))}>
+        <Modal title={editing ? "Editar documento" : "Novo documento"} onClose={() => (setCreating(false), setEditing(null))}>
           <div className="space-y-3">
             {error && <p className="text-xs text-red-600">{error}</p>}
-            <Field label="Nome" required>
-              <input className="input" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Código" required>
+                <input className="input" value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} />
+              </Field>
+              <Field label="Nome" required>
+                <input className="input" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+              </Field>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Tipo" required>
                 <select className="input" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
@@ -235,7 +309,7 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
               <Field label="Matriz">
                 <select className="input" value={form.matrix} onChange={(e) => setForm((f) => ({ ...f, matrix: e.target.value }))}>
                   <option value="">-</option>
-                  {Object.entries(MATRIX_LABELS).map(([k, v]) => (
+                  {Object.entries(DOCUMENT_MATRIX_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
                     </option>
@@ -260,6 +334,41 @@ export function QualityDocumentsPanel({ documents, canManage }: { documents: Qua
             <Field label="Arquivo PDF (opcional)">
               <input ref={fileRef} type="file" accept="application/pdf" className="input" />
             </Field>
+
+            <Field label="Possui cópia controlada?">
+              <select
+                className="input"
+                value={form.hasControlledCopies ? "SIM" : "NAO"}
+                onChange={(e) => setForm((f) => ({ ...f, hasControlledCopies: e.target.value === "SIM" }))}
+              >
+                <option value="NAO">Não</option>
+                <option value="SIM">Sim</option>
+              </select>
+            </Field>
+            {form.hasControlledCopies && (
+              <div className="border border-gray-200 rounded-md p-3 space-y-2">
+                {form.controlledCopies.map((c, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
+                    <input className="input text-xs" placeholder="Local/posse" value={c.holder} onChange={(e) => updateCopy(i, { holder: e.target.value })} />
+                    <input className="input text-xs" placeholder="Observação" value={c.location ?? ""} onChange={(e) => updateCopy(i, { location: e.target.value })} />
+                    <button type="button" className="text-red-600 hover:underline text-xs" onClick={() => setForm((f) => ({ ...f, controlledCopies: f.controlledCopies.filter((_, idx) => idx !== i) }))}>
+                      Remover
+                    </button>
+                  </div>
+                ))}
+                <button type="button" className="btn-secondary text-xs" onClick={() => setForm((f) => ({ ...f, controlledCopies: [...f.controlledCopies, { holder: "", location: "" }] }))}>
+                  + Adicionar cópia
+                </button>
+              </div>
+            )}
+
+            {editing && (
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={form.generateRevision} onChange={(e) => setForm((f) => ({ ...f, generateRevision: e.target.checked }))} />
+                Gerar nova revisão (a versão atual será preservada como obsoleta)
+              </label>
+            )}
+
             <button className="btn-primary w-full" disabled={saving} onClick={handleSubmit}>
               {saving ? "Salvando..." : "Salvar"}
             </button>

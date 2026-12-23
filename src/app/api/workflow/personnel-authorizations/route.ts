@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
         status: data.status,
         trainingRecordId: data.trainingRecordId || null,
         createdById: session.user.id,
+        updatedById: session.user.id,
       },
       include: { employee: { select: { name: true } } },
     });

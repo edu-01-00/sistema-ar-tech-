@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
         nonConformingWork: { select: { code: true } },
         complaint: { select: { code: true } },
         proficiencyReport: { select: { code: true } },
-        riskOpportunity: { select: { code: true } },
+        closedBy: { select: { name: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
           openedAt: data.openedAt,
           description: data.description,
           createdById: session.user.id,
+          updatedById: session.user.id,
         },
       });
     });

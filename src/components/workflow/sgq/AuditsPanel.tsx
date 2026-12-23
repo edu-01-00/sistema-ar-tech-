@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { JsonRowsEditor } from "@/components/workflow/JsonRowsEditor";
+import { SectionUpdatedBadge } from "@/components/workflow/SectionUpdatedBadge";
 import {
   AUDIT_AREA_LABELS,
   AUDIT_TYPE_LABELS,
@@ -15,6 +16,18 @@ import {
   AUDIT_PROGRAM_STATUS_COLORS,
   formatDateTime,
 } from "@/lib/format";
+
+function auditReportCode(programCode: string, revision: number) {
+  return `${programCode}_R${String(revision).padStart(2, "0")}`;
+}
+
+export interface AuditReportRevisionRow {
+  id: string;
+  revision: number;
+  createdAt: string | Date;
+  approvedAt: string | Date | null;
+  approvedBy?: { name: string } | null;
+}
 
 export interface AuditProgramRow {
   id: string;
@@ -29,10 +42,12 @@ export interface AuditProgramRow {
   plan?: { id: string; objective: string | null; criteria: string | null; auditTeam: string | null; schedule: unknown } | null;
   report?: {
     id: string;
+    revision: number;
     findings: unknown;
     summary: string | null;
     approvedAt: string | Date | null;
     approvedBy?: { name: string } | null;
+    revisions?: AuditReportRevisionRow[];
   } | null;
 }
 
@@ -43,10 +58,14 @@ export function AuditsPanel({
   programs,
   employees,
   canManage,
+  lastUpdatedAt,
+  lastUpdatedByName,
 }: {
   programs: AuditProgramRow[];
   employees: { id: string; name: string }[];
   canManage: boolean;
+  lastUpdatedAt: string | Date | null;
+  lastUpdatedByName: string | null;
 }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
@@ -150,6 +169,7 @@ export function AuditsPanel({
         <div>
           <h2 className="text-sm font-semibold text-gray-800">Programa Anual de Auditoria</h2>
           <p className="text-xs text-gray-500 mt-0.5">Clique em um item para preencher o Plano e o Relatório de Auditoria.</p>
+          <SectionUpdatedBadge updatedAt={lastUpdatedAt} updatedByName={lastUpdatedByName} />
         </div>
         {canManage && (
           <button
@@ -197,10 +217,15 @@ export function AuditsPanel({
                   <td>
                     <Badge className={AUDIT_PROGRAM_STATUS_COLORS[p.status]}>{AUDIT_PROGRAM_STATUS_LABELS[p.status]}</Badge>
                   </td>
-                  <td>
-                    <button className="text-brand-600 hover:underline text-xs" onClick={() => openDetail(p)}>
+                  <td className="whitespace-nowrap">
+                    <button className="text-brand-600 hover:underline text-xs mr-2" onClick={() => openDetail(p)}>
                       Abrir
                     </button>
+                    {p.report && (
+                      <a href={`/api/workflow/audits/${p.id}/pdf?doc=report`} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline text-xs">
+                        Ver Relatório
+                      </a>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -288,7 +313,7 @@ export function AuditsPanel({
                   <JsonRowsEditor
                     columns={[
                       { key: "dateTime", label: "Data/Hora" },
-                      { key: "activity", label: "Atividade" },
+                      { key: "activity", label: "Atividade", type: "textarea" },
                       { key: "responsible", label: "Responsável" },
                     ]}
                     rows={planForm.schedule}
@@ -305,7 +330,9 @@ export function AuditsPanel({
 
             <div className="border-t border-gray-200 pt-4">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-semibold text-gray-800">Relatório de Auditoria</h3>
+                <h3 className="text-sm font-semibold text-gray-800">
+                  Relatório de Auditoria {detail.report && <span className="text-gray-400 font-normal">({auditReportCode(detail.code, detail.report.revision)})</span>}
+                </h3>
                 <a href={`/api/workflow/audits/${detail.id}/pdf?doc=report`} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
                   Exportar PDF
                 </a>
@@ -315,9 +342,9 @@ export function AuditsPanel({
                   columns={[
                     { key: "requirement", label: "Requisito" },
                     { key: "verified", label: "Verificado" },
-                    { key: "evidence", label: "Evidências" },
+                    { key: "evidence", label: "Evidências", type: "textarea" },
                     { key: "result", label: "Resultado", type: "select", options: [{ value: "CONFORME", label: "Conforme" }, { value: "NAO_CONFORME", label: "Não conforme" }] },
-                    { key: "action", label: "Ação" },
+                    { key: "action", label: "Ação", type: "textarea" },
                   ]}
                   rows={reportForm.findings}
                   onChange={(rows) => setReportForm((f) => ({ ...f, findings: rows as typeof f.findings }))}
@@ -334,11 +361,31 @@ export function AuditsPanel({
               {canManage && (
                 <div className="flex gap-2">
                   <button className="btn-secondary text-xs" disabled={saving} onClick={handleSaveReport}>
-                    {saving ? "Salvando..." : "Salvar Relatório"}
+                    {saving ? "Salvando..." : detail.report?.approvedAt ? "Salvar como nova revisão" : "Salvar Relatório"}
                   </button>
-                  <button className="btn-primary text-xs" onClick={handleApprove}>
-                    Aprovar Relatório
-                  </button>
+                  {!detail.report?.approvedAt && (
+                    <button className="btn-primary text-xs" onClick={handleApprove}>
+                      Aprovar Relatório
+                    </button>
+                  )}
+                </div>
+              )}
+              {detail.report?.revisions && detail.report.revisions.length > 0 && (
+                <div className="border-t border-gray-200 pt-3 mt-3">
+                  <p className="font-medium text-gray-700 text-xs mb-1">Revisões obsoletas</p>
+                  <ul className="text-xs space-y-1">
+                    {detail.report.revisions.map((r) => (
+                      <li key={r.id} className="flex items-center justify-between">
+                        <span>
+                          {auditReportCode(detail.code, r.revision)} — aprovado {r.approvedBy?.name ? `por ${r.approvedBy.name} ` : ""}
+                          {r.approvedAt ? `em ${formatDateTime(r.approvedAt)}` : ""}
+                        </span>
+                        <a href={`/api/workflow/audits/${detail.id}/pdf?doc=report&revisionId=${r.id}`} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">
+                          Ver PDF
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>

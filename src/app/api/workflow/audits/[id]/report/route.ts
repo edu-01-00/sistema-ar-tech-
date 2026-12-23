@@ -16,27 +16,45 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
     const wasApproved = Boolean(program.report?.approvedAt);
 
-    const report = await prisma.auditReport.upsert({
-      where: { auditProgramId: program.id },
-      create: {
-        auditProgramId: program.id,
-        findings: data.findings ?? [],
-        summary: data.summary || null,
-        createdById: session.user.id,
-      },
-      update: {
-        findings: data.findings ?? [],
-        summary: data.summary || null,
-        ...(wasApproved ? { approvedAt: null, approvedById: null, revision: { increment: 1 } } : {}),
-      },
+    const report = await prisma.$transaction(async (tx) => {
+      if (wasApproved && program.report) {
+        // Preserva a versão aprovada anterior como revisão obsoleta antes de sobrescrever.
+        await tx.auditReportRevision.create({
+          data: {
+            auditReportId: program.report.id,
+            revision: program.report.revision,
+            findings: program.report.findings ?? [],
+            summary: program.report.summary,
+            approvedById: program.report.approvedById,
+            approvedAt: program.report.approvedAt,
+            createdById: session.user.id,
+          },
+        });
+      }
+      return tx.auditReport.upsert({
+        where: { auditProgramId: program.id },
+        create: {
+          auditProgramId: program.id,
+          findings: data.findings ?? [],
+          summary: data.summary || null,
+          createdById: session.user.id,
+        },
+        update: {
+          findings: data.findings ?? [],
+          summary: data.summary || null,
+          ...(wasApproved ? { approvedAt: null, approvedById: null, revision: { increment: 1 } } : {}),
+        },
+      });
     });
+
+    await prisma.auditProgram.update({ where: { id: program.id }, data: { updatedById: session.user.id } });
 
     await writeAuditLog({
       userId: session.user.id,
       action: "UPDATE",
       entityType: "AuditReport",
       entityId: report.id,
-      description: `Relatório de Auditoria ${program.code} ${wasApproved ? "revisado (nova aprovação necessária)" : "atualizado"}.`,
+      description: `Relatório de Auditoria ${program.code} ${wasApproved ? "revisado (nova aprovação necessária; versão anterior preservada como obsoleta)" : "atualizado"}.`,
     });
 
     return NextResponse.json({ report });

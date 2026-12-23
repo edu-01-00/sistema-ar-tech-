@@ -29,7 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     const complaint = await prisma.complaint.update({
       where: { id: params.id },
-      data: { finalOpinion: data.finalOpinion, clientResponseKey, clientResponseFile, status: "ENCERRADA", closedAt: new Date() },
+      data: { finalOpinion: data.finalOpinion, clientResponseKey, clientResponseFile, status: "ENCERRADA", closedAt: new Date(), updatedById: session.user.id },
     });
 
     await writeAuditLog({ userId: session.user.id, action: "CLOSE", entityType: "Complaint", entityId: complaint.id, description: `Reclamação ${complaint.code} encerrada.` });

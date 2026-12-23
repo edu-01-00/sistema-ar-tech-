@@ -15,6 +15,7 @@ function makeEmployee(overrides: Partial<Employee> = {}): Employee {
     hiredAt: null,
     terminatedAt: null,
     active: true,
+    specificAuthorizations: null,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
     ...overrides,

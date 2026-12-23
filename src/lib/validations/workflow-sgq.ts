@@ -7,14 +7,16 @@ const optionalDate = z.coerce.date().optional().nullable();
 // Lista Mestra (Documentos da Qualidade)
 // ---------------------------------------------------------------------
 export const qualityDocumentSchema = z.object({
+  code: z.string().trim().min(1, "Informe o código do documento."),
   name: z.string().trim().min(2, "Informe o nome do documento."),
   type: z.enum(["MANUAL", "PROCEDIMENTO", "INSTRUCAO_TRABALHO", "FORMULARIO", "POLITICA", "OUTRO"]),
-  matrix: z.enum(["EMISSOES_ATMOSFERICAS", "QUALIDADE_AR", "RUIDO_AMBIENTAL"]).optional().nullable(),
+  matrix: z.enum(["EMISSOES_ATMOSFERICAS", "QUALIDADE_AR", "RUIDO_AMBIENTAL", "SGQ"]).optional().nullable(),
   content: optionalString,
   externalLink: optionalString,
   vigenciaAt: optionalDate,
   nextRevisionAt: optionalDate,
   controlledCopies: z.array(z.object({ holder: z.string(), location: z.string().optional(), deliveredAt: z.string().optional() })).optional(),
+  generateRevision: z.boolean().optional(),
 });
 export type QualityDocumentInput = z.infer<typeof qualityDocumentSchema>;
 
@@ -84,7 +86,7 @@ export const proficiencyScheduleSchema = z.object({
   accredited: z.boolean().default(false),
   frequency: optionalString,
   year: z.coerce.number().int().min(2000),
-  status: optionalString,
+  status: z.enum(["PLANEJADA", "EM_EXECUCAO", "REALIZADO"]).optional().nullable(),
 });
 export type ProficiencyScheduleInput = z.infer<typeof proficiencyScheduleSchema>;
 
@@ -107,6 +109,18 @@ export type ProficiencyReportInput = z.infer<typeof proficiencyReportSchema>;
 // ---------------------------------------------------------------------
 // Treinamentos
 // ---------------------------------------------------------------------
+// 8 perguntas fixas do Monitoramento de Competência (TrainingRecord.competencyChecklist).
+export const COMPETENCY_CHECKLIST_ITEMS = [
+  "Regularidade no conselho de classe (CRQ/CREA)",
+  "Cursando ou finalizou o curso na área correlatada",
+  "Situação da CNH",
+  "Colaborador foi declarado eficaz nas reciclagens obrigatórias",
+  "Análise Crítica de Registros (Dupla checagem de relatórios emitidos e planilhas)",
+  "Desempenho em Ensaios de Proficiência ou Comparações Interlaboratoriais.",
+  "Ensaios Práticos Internos (Replicadas com amostras de controle ou MRC).",
+  "Auditoria de Testemunho acompanhamento direto na execução",
+] as const;
+
 export const trainingRecordSchema = z.object({
   employeeId: z.string().min(1, "Selecione o colaborador."),
   trainings: z
@@ -116,8 +130,9 @@ export const trainingRecordSchema = z.object({
     .array(z.object({ activity: z.string().optional(), opinion: z.string().optional(), notes: z.string().optional() }))
     .optional(),
   competencyChecklist: z
-    .array(z.object({ item: z.string().optional(), conformity: z.string().optional(), opinion: z.string().optional() }))
+    .array(z.object({ item: z.string().optional(), conformity: z.string().optional() }))
     .optional(),
+  competencyOpinion: optionalString,
   conclusion: z.enum(["APROVADO", "REPROVADO"]).optional().nullable(),
 });
 export type TrainingRecordInput = z.infer<typeof trainingRecordSchema>;
@@ -133,6 +148,21 @@ export const personnelAuthorizationSchema = z.object({
 });
 export type PersonnelAuthorizationInput = z.infer<typeof personnelAuthorizationSchema>;
 
+// 7 atividades específicas que podem ser selecionadas em "Outras Autorizações Específicas" (Employee.specificAuthorizations).
+export const SPECIFIC_AUTHORIZATION_ITEMS = [
+  { key: "AMOSTRAGEM_CAMPO", label: "Realizar a Amostragem em Campo (Coleta de Emissões Atmosféricas)" },
+  { key: "OPERAR_EQUIPAMENTOS_CRITICOS", label: "Operar Equipamentos Críticos e realizar Calibrações de Campo" },
+  { key: "ENSAIOS_BANCADA", label: "Realizar Ensaios e Análises de Bancada Laboratorial" },
+  { key: "ELABORAR_RELATORIOS", label: "Elaborar Relatórios de Ensaio e Relatórios de Amostragem" },
+  { key: "SIGNATARIO_AUTORIZADO", label: "SIGNATÁRIO AUTORIZADO: Realizar análise crítica de dados e assinar Laudos/Relatórios" },
+  { key: "APOIO_COMPRAS_PROPOSTAS", label: "Executar Atividades de Apoio (Compras / Elaboração de Propostas e Contratos)" },
+  { key: "OPERAR_SISTEMA_GESTAO", label: "Operar o Sistema de Gestão da Informação Laboratorial." },
+] as const;
+
+export const employeeSpecificAuthorizationsSchema = z.object({
+  specificAuthorizations: z.array(z.string()).optional(),
+});
+
 // ---------------------------------------------------------------------
 // Pesquisa de Satisfação
 // ---------------------------------------------------------------------
@@ -142,12 +172,38 @@ export const satisfactionSurveySchema = z.object({
 });
 export type SatisfactionSurveyInput = z.infer<typeof satisfactionSurveySchema>;
 
+// Escala de 5 pontos usada nas perguntas 2 a 9 da pesquisa.
+export const SATISFACTION_SCALE = ["SATISFEITO", "MUITO_SATISFEITO", "REGULAR", "INSATISFEITO", "MUITO_INSATISFEITO"] as const;
+
+export const SATISFACTION_QUESTIONS = [
+  { key: "referralSource", label: "Como conheceu a AirTech?", type: "referral" },
+  { key: "attendance", label: "Atendimento", type: "scale" },
+  { key: "proposalDeadline", label: "Prazo no envio da proposta", type: "scale" },
+  { key: "proposalClarity", label: "Clareza e objetividade da proposta", type: "scale" },
+  { key: "reportDeadline", label: "Prazo de envio do relatório", type: "scale" },
+  { key: "reportClarity", label: "Clareza e objetividade do relatório", type: "scale" },
+  { key: "technicalKnowledge", label: "Grau de conhecimento técnico demostrado pela equipe de atendimento", type: "scale" },
+  { key: "serviceSatisfaction", label: "Grau de satisfação com os serviços fornecidos", type: "scale" },
+  { key: "afterSales", label: "Atendimento pós-venda", type: "scale" },
+] as const;
+
+export const REFERRAL_SOURCE_OPTIONS = ["SITE", "REDE_SOCIAL", "INDICACAO_TERCEIROS", "OUTRO"] as const;
+
+const scaleValue = z.enum(SATISFACTION_SCALE);
+
 export const satisfactionSurveyResponseSchema = z.object({
-  ratingQuality: z.coerce.number().int().min(1).max(5),
-  ratingDeadline: z.coerce.number().int().min(1).max(5),
-  ratingService: z.coerce.number().int().min(1).max(5),
-  ratingReport: z.coerce.number().int().min(1).max(5),
-  comments: optionalString,
+  referralSource: z.enum(REFERRAL_SOURCE_OPTIONS),
+  referralSourceOther: optionalString,
+  attendance: scaleValue,
+  proposalDeadline: scaleValue,
+  proposalClarity: scaleValue,
+  reportDeadline: scaleValue,
+  reportClarity: scaleValue,
+  technicalKnowledge: scaleValue,
+  serviceSatisfaction: scaleValue,
+  afterSales: scaleValue,
+  complaintsText: optionalString,
+  suggestionsText: optionalString,
 });
 export type SatisfactionSurveyResponseInput = z.infer<typeof satisfactionSurveyResponseSchema>;
 
@@ -220,23 +276,23 @@ export const correctiveActionSchema = z.object({
 });
 export type CorrectiveActionInput = z.infer<typeof correctiveActionSchema>;
 
+export const CORRECTIVE_ACTION_PLAN_STATUS = ["INICIADA", "ANDAMENTO", "FINALIZADA"] as const;
+
 export const correctiveActionAnalysisSchema = z.object({
   rootCauseAnalysis: z.string().trim().min(2, "Descreva a análise de causa raiz."),
-  rootCauseModel: z.enum(["5_PORQUES", "ISHIKAWA_6M"]).optional().nullable(),
   scopeReview: z.boolean(),
   scopeReviewNote: optionalString,
   actions: z
     .array(
       z.object({
         action: z.string().optional(),
-        responsible: z.string().optional(),
+        responsibleId: z.string().optional(),
         deadline: z.string().optional(),
         completedAt: z.string().optional(),
-        status: z.string().optional(),
+        status: z.enum(CORRECTIVE_ACTION_PLAN_STATUS).optional(),
       }),
     )
     .optional(),
-  riskOpportunityId: optionalString,
 });
 export type CorrectiveActionAnalysisInput = z.infer<typeof correctiveActionAnalysisSchema>;
 
@@ -246,6 +302,9 @@ export const correctiveActionEffectivenessSchema = z.object({
   effectiveness: z.enum(["EFICAZ", "NAO_EFICAZ"]),
 });
 export type CorrectiveActionEffectivenessInput = z.infer<typeof correctiveActionEffectivenessSchema>;
+
+// Reabrir/editar uma ação corretiva já encerrada: a versão anterior é arquivada como revisão.
+export const correctiveActionReviseSchema = z.object({});
 
 // ---------------------------------------------------------------------
 // Risco e Oportunidades

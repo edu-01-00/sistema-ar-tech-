@@ -1,20 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SATISFACTION_SCALE_LABELS, REFERRAL_SOURCE_LABELS } from "@/lib/format";
+import { SATISFACTION_QUESTIONS, SATISFACTION_SCALE, REFERRAL_SOURCE_OPTIONS } from "@/lib/validations/workflow-sgq";
 
-const CRITERIA: { key: "ratingQuality" | "ratingDeadline" | "ratingService" | "ratingReport"; label: string }[] = [
-  { key: "ratingQuality", label: "Qualidade do serviço prestado" },
-  { key: "ratingDeadline", label: "Cumprimento de prazos" },
-  { key: "ratingService", label: "Atendimento" },
-  { key: "ratingReport", label: "Clareza do relatório final" },
-];
+const emptyAnswers: Record<string, string> = Object.fromEntries(SATISFACTION_QUESTIONS.map((q) => [q.key, ""]));
 
 export default function PublicSatisfactionSurveyPage({ params }: { params: { token: string } }) {
   const [loading, setLoading] = useState(true);
   const [survey, setSurvey] = useState<{ code: string; status: string; clientName: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ratings, setRatings] = useState<Record<string, number>>({});
-  const [comments, setComments] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>(emptyAnswers);
+  const [referralSourceOther, setReferralSourceOther] = useState("");
+  const [complaintsText, setComplaintsText] = useState("");
+  const [suggestionsText, setSuggestionsText] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -33,8 +32,8 @@ export default function PublicSatisfactionSurveyPage({ params }: { params: { tok
   }, [params.token]);
 
   async function handleSubmit() {
-    if (CRITERIA.some((c) => !ratings[c.key])) {
-      setError("Avalie todos os critérios antes de enviar.");
+    if (SATISFACTION_QUESTIONS.some((q) => !answers[q.key])) {
+      setError("Responda todas as perguntas antes de enviar.");
       return;
     }
     setSaving(true);
@@ -42,7 +41,7 @@ export default function PublicSatisfactionSurveyPage({ params }: { params: { tok
     const res = await fetch(`/api/public/satisfaction-surveys/${params.token}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...ratings, comments }),
+      body: JSON.stringify({ ...answers, referralSourceOther, complaintsText, suggestionsText }),
     });
     setSaving(false);
     if (!res.ok) {
@@ -65,27 +64,42 @@ export default function PublicSatisfactionSurveyPage({ params }: { params: { tok
               Olá, {survey.clientName}. Sua opinião é muito importante para a melhoria contínua dos nossos serviços.
             </p>
             <div className="space-y-4">
-              {CRITERIA.map((c) => (
-                <div key={c.key}>
-                  <label className="label">{c.label}</label>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => setRatings((r) => ({ ...r, [c.key]: n }))}
-                        className={`text-2xl ${ratings[c.key] >= n ? "text-amber-400" : "text-gray-300"}`}
-                        aria-label={`${n} estrelas`}
-                      >
-                        ★
-                      </button>
-                    ))}
-                  </div>
+              {SATISFACTION_QUESTIONS.map((q) => (
+                <div key={q.key}>
+                  <label className="label">{q.label}</label>
+                  {q.type === "referral" ? (
+                    <>
+                      <select className="input" value={answers[q.key]} onChange={(e) => setAnswers((a) => ({ ...a, [q.key]: e.target.value }))}>
+                        <option value="">Selecione...</option>
+                        {REFERRAL_SOURCE_OPTIONS.map((k) => (
+                          <option key={k} value={k}>
+                            {REFERRAL_SOURCE_LABELS[k]}
+                          </option>
+                        ))}
+                      </select>
+                      {answers[q.key] === "OUTRO" && (
+                        <input className="input mt-2" placeholder="Qual?" value={referralSourceOther} onChange={(e) => setReferralSourceOther(e.target.value)} />
+                      )}
+                    </>
+                  ) : (
+                    <select className="input" value={answers[q.key]} onChange={(e) => setAnswers((a) => ({ ...a, [q.key]: e.target.value }))}>
+                      <option value="">Selecione...</option>
+                      {SATISFACTION_SCALE.map((s) => (
+                        <option key={s} value={s}>
+                          {SATISFACTION_SCALE_LABELS[s]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               ))}
               <div>
-                <label className="label">Comentários (opcional)</label>
-                <textarea className="input" rows={3} value={comments} onChange={(e) => setComments(e.target.value)} />
+                <label className="label">Reclamações (opcional)</label>
+                <textarea className="input" rows={2} value={complaintsText} onChange={(e) => setComplaintsText(e.target.value)} />
+              </div>
+              <div>
+                <label className="label">Sugestões (opcional)</label>
+                <textarea className="input" rows={2} value={suggestionsText} onChange={(e) => setSuggestionsText(e.target.value)} />
               </div>
               {error && <p className="text-xs text-red-600">{error}</p>}
               <button className="btn-primary w-full" disabled={saving} onClick={handleSubmit}>

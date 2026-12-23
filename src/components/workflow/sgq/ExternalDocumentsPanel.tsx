@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Field } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { SectionUpdatedBadge } from "@/components/workflow/SectionUpdatedBadge";
 import { formatDate } from "@/lib/format";
 
 export interface ExternalDocumentRow {
@@ -22,7 +23,7 @@ export interface ExternalDocumentRow {
 
 const emptyForm = { document: "", controlledBy: "", registeredAt: "", updatedAtReference: "", returnedAt: "", placeUsed: "", externalLink: "" };
 
-export function ExternalDocumentsPanel({ documents, canManage }: { documents: ExternalDocumentRow[]; canManage: boolean }) {
+export function ExternalDocumentsPanel({ documents, canManage, lastUpdatedAt, lastUpdatedByName }: { documents: ExternalDocumentRow[]; canManage: boolean; lastUpdatedAt: string | Date | null; lastUpdatedByName: string | null }) {
   const router = useRouter();
   const [editing, setEditing] = useState<ExternalDocumentRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -83,6 +84,7 @@ export function ExternalDocumentsPanel({ documents, canManage }: { documents: Ex
         <div>
           <h2 className="text-sm font-semibold text-gray-800">Controle de Documento Externo</h2>
           <p className="text-xs text-gray-500 mt-0.5">Normas, exigências de clientes e demais documentos de origem externa.</p>
+          <SectionUpdatedBadge updatedAt={lastUpdatedAt} updatedByName={lastUpdatedByName} />
         </div>
         {canManage && (
           <button
