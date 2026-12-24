@@ -359,15 +359,21 @@ export default async function WorkflowPage({ searchParams }: { searchParams: { t
               const { at, byName } = latestUpdate(actions);
               return <CorrectiveActionsPanel actions={actions} employees={employees} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
             })())}
-          {sub === "risco-oportunidades" && (
-            <RiskOpportunitiesPanel
-              risks={await prisma.riskOpportunity.findMany({
-                where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { description: { contains: q, mode: "insensitive" as const } }] } : {},
-                orderBy: { createdAt: "desc" },
-              })}
-              canManage={canManage}
-            />
-          )}
+          {sub === "risco-oportunidades" && (await (async () => {
+              const risks = await prisma.riskRecord.findMany({
+                where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { event: { contains: q, mode: "insensitive" as const } }, { cause: { contains: q, mode: "insensitive" as const } }] } : {},
+                include: { responsible: { select: { name: true } }, updatedBy: { select: { name: true } } },
+                orderBy: { createdAt: "asc" },
+              });
+              const opportunities = await prisma.opportunityRecord.findMany({
+                where: q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { title: { contains: q, mode: "insensitive" as const } }] } : {},
+                include: { responsible: { select: { name: true } }, updatedBy: { select: { name: true } } },
+                orderBy: { createdAt: "asc" },
+              });
+              const employees = await prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+              const { at, byName } = latestUpdate(risks, opportunities);
+              return <RiskOpportunitiesPanel risks={risks} opportunities={opportunities} employees={employees} canManage={canManage} lastUpdatedAt={at} lastUpdatedByName={byName} />;
+            })())}
           {sub === "backups" && (
             <BackupsPanel
               logs={await prisma.backupLog.findMany({ include: { triggeredBy: { select: { name: true } }, restorationTests: true }, orderBy: { ranAt: "desc" }, take: 200 })}

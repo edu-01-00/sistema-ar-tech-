@@ -136,7 +136,10 @@ model User {
   correctiveActionsCreated         CorrectiveAction[]         @relation("CorrectiveActionCreatedBy")
   correctiveActionsUpdated         CorrectiveAction[]         @relation("CorrectiveActionUpdatedBy")
   correctiveActionRevisionsCreated CorrectiveActionRevision[]
-  riskOpportunities                RiskOpportunity[]
+  riskRecordsCreated               RiskRecord[]               @relation("RiskRecordCreatedBy")
+  riskRecordsUpdated               RiskRecord[]               @relation("RiskRecordUpdatedBy")
+  opportunityRecordsCreated        OpportunityRecord[]        @relation("OpportunityRecordCreatedBy")
+  opportunityRecordsUpdated        OpportunityRecord[]        @relation("OpportunityRecordUpdatedBy")
   backupPolicies                   BackupPolicy[]
   backupLogs                       BackupLog[]
   restorationTests                 RestorationTest[]
@@ -250,6 +253,9 @@ model Employee {
   intermediateVerifications IntermediateVerification[]
   calibrationProgramReviews CalibrationProgramReview[]
   fieldCollections          FieldCollection[]
+
+  riskRecords        RiskRecord[]
+  opportunityRecords OpportunityRecord[]
 
   @@map("employees")
 }
@@ -1525,7 +1531,6 @@ model CorrectiveAction {
   scopeReview           Boolean?
   scopeReviewNote       String?
   actions               Json? // 5W2H simplificado: [{action, responsible, deadline, completedAt, status, attachmentKey}]
-  riskOpportunityId     String?
   effectivenessAt       DateTime?
   effectivenessEvidence String?
   effectiveness         CorrectiveActionEffectiveness?
@@ -1542,7 +1547,6 @@ model CorrectiveAction {
   complaint          Complaint?                 @relation(fields: [complaintId], references: [id])
   proficiencyReport  ProficiencyReport?         @relation(fields: [proficiencyReportId], references: [id])
   satisfactionSurvey SatisfactionSurvey?        @relation(fields: [satisfactionSurveyId], references: [id])
-  riskOpportunity    RiskOpportunity?           @relation(fields: [riskOpportunityId], references: [id])
   effectivenessBy    User?                      @relation("CorrectiveActionEffectivenessBy", fields: [effectivenessById], references: [id])
   closedBy           User?                      @relation("CorrectiveActionClosedBy", fields: [closedById], references: [id])
   createdBy          User?                      @relation("CorrectiveActionCreatedBy", fields: [createdById], references: [id])
@@ -1569,39 +1573,95 @@ model CorrectiveActionRevision {
   @@map("corrective_action_revisions")
 }
 
-enum RiskOpportunityType {
-  RISCO
-  OPORTUNIDADE
+// ---------------------------------------------------------------------
+// Risco e Oportunidades (FOR-003) - Matriz GUT para riscos, pontuação
+// VT+VF+I (Viabilidade Técnica/Financeira + Impacto no SG) para oportunidades.
+// ---------------------------------------------------------------------
+enum RiskActionStatus {
+  NAO_INICIADO
+  EM_ANDAMENTO
+  CONCLUIDO
+  CONTINUO
 }
 
-enum RiskArea {
-  IMPARCIALIDADE
-  COLETA_CAMPO
-  LABORATORIO_FISICO_QUIMICO
-  SISTEMA_GESTAO
+enum RiskLevel {
+  BAIXO
+  MEDIO
+  CRITICO
 }
 
-model RiskOpportunity {
-  id                  String              @id @default(cuid())
-  code                String              @unique // RO-XX/AA
-  type                RiskOpportunityType
-  area                RiskArea
-  process             String?
-  description         String
-  probability         Int // 1-5
-  impact              Int // 1-5
-  actionPlan          Json? // [{action, responsible, deadline, status, evidenceKey}]
-  residualProbability Int?
-  residualImpact      Int?
-  reassessedAt        DateTime?
+enum RiskEffectivenessResult {
+  EFICAZ_MITIGADO
+  PARCIALMENTE_EFICAZ
+  INEFICAZ_RECORRENTE
+  MONITORAMENTO_CONTINUO
+  AINDA_NAO_AVALIADO
+}
+
+enum OpportunityStatus {
+  NAO_INICIADO
+  EM_ANDAMENTO
+  CONCLUIDO
+}
+
+enum OpportunityPriority {
+  ALTA
+  MEDIA
+  BAIXA
+}
+
+model RiskRecord {
+  id                  String                    @id @default(cuid())
+  code                String                    @unique // RSC-XX/AA
+  event               String // Risco Técnico (Evento Indesejado)
+  cause                String?
+  gravity             Int // G: 1-5
+  urgency             Int // U: 1-5
+  tendency            Int // T: 1-5
+  gutTotal            Int // G x U x T (1-125)
+  riskLevel           RiskLevel // >=50 Crítico, >=20 Médio, senão Baixo
+  mitigationAction    String? // Ação Mitigadora Proposta
+  responsibleId       String?
+  deadline            DateTime? // Prazo Limite
+  status              RiskActionStatus          @default(NAO_INICIADO) // Status Atual
+  effectivenessMethod String? // Método de Avaliação de Eficácia
+  effectivenessResult RiskEffectivenessResult?
   createdById         String?
+  updatedById         String?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+
+  responsible Employee? @relation(fields: [responsibleId], references: [id])
+  createdBy   User?     @relation("RiskRecordCreatedBy", fields: [createdById], references: [id])
+  updatedBy   User?     @relation("RiskRecordUpdatedBy", fields: [updatedById], references: [id])
+
+  @@map("risk_records")
+}
+
+model OpportunityRecord {
+  id                  String              @id @default(cuid())
+  code                String              @unique // OPT-XX/AA
+  title               String // Oportunidade Identificada
+  expectedGain        String? // Ganho Técnico/Operacional Esperado
+  implementationPlan  String? // Plano de Ação para Implementar
+  actionPlanDetail    String? // Plano de Ação (detalhamento)
+  technicalViability  Int // VT: 1-5
+  financialViability  Int // VF: 1-5
+  sgImpact            Int // I - Impacto no SG: 1-5
+  score               Int // VT+VF+I (3-15)
+  priority            OpportunityPriority // >=12 Alta, >=8 Média, senão Baixa
+  responsibleId       String?
+  status              OpportunityStatus   @default(NAO_INICIADO)
+  createdById         String?
+  updatedById         String?
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
 
-  createdBy         User?              @relation(fields: [createdById], references: [id])
-  correctiveActions CorrectiveAction[]
+  responsible Employee? @relation(fields: [responsibleId], references: [id])
+  createdBy   User?     @relation("OpportunityRecordCreatedBy", fields: [createdById], references: [id])
+  updatedBy   User?     @relation("OpportunityRecordUpdatedBy", fields: [updatedById], references: [id])
 
-  @@map("risk_opportunities")
+  @@map("opportunity_records")
 }
 
 model BackupPolicy {

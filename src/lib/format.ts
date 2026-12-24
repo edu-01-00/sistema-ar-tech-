@@ -311,24 +311,64 @@ export const CORRECTIVE_ACTION_EFFECTIVENESS_LABELS: Record<string, string> = {
   NAO_EFICAZ: "Não eficaz",
 };
 
-export const RISK_OPPORTUNITY_TYPE_LABELS: Record<string, string> = {
-  RISCO: "Risco",
-  OPORTUNIDADE: "Oportunidade",
+// Risco e Oportunidades (FOR-003) - Matriz GUT (riscos) / pontuação VT+VF+I (oportunidades)
+export const RISK_ACTION_STATUS_LABELS: Record<string, string> = {
+  NAO_INICIADO: "Não Iniciado",
+  EM_ANDAMENTO: "Em Andamento",
+  CONCLUIDO: "Concluído",
+  CONTINUO: "Contínuo",
 };
 
-export const RISK_AREA_LABELS: Record<string, string> = {
-  IMPARCIALIDADE: "Imparcialidade",
-  COLETA_CAMPO: "Coleta em Campo",
-  LABORATORIO_FISICO_QUIMICO: "Laboratório Físico-Químico",
-  SISTEMA_GESTAO: "Sistema de Gestão (SGQ)",
+export const RISK_LEVEL_LABELS: Record<string, string> = {
+  BAIXO: "Baixo",
+  MEDIO: "Médio",
+  CRITICO: "Crítico",
 };
 
-export function riskCriticality(probability: number, impact: number): { value: number; label: string; color: string } {
-  const value = probability * impact;
-  if (value <= 4) return { value, label: "Baixo", color: "bg-green-100 text-green-700" };
-  if (value <= 9) return { value, label: "Moderado", color: "bg-yellow-100 text-yellow-700" };
-  if (value <= 15) return { value, label: "Alto", color: "bg-orange-100 text-orange-700" };
-  return { value, label: "Crítico", color: "bg-red-100 text-red-700" };
+export const RISK_LEVEL_COLORS: Record<string, string> = {
+  BAIXO: "bg-green-100 text-green-700",
+  MEDIO: "bg-yellow-100 text-yellow-700",
+  CRITICO: "bg-red-100 text-red-700",
+};
+
+export const RISK_EFFECTIVENESS_RESULT_LABELS: Record<string, string> = {
+  EFICAZ_MITIGADO: "Eficaz (Risco Mitigado)",
+  PARCIALMENTE_EFICAZ: "Parcialmente Eficaz",
+  INEFICAZ_RECORRENTE: "Ineficaz (Risco Recorrente)",
+  MONITORAMENTO_CONTINUO: "Monitoramento Contínuo",
+  AINDA_NAO_AVALIADO: "Ainda Não Avaliado",
+};
+
+export const OPPORTUNITY_STATUS_LABELS: Record<string, string> = {
+  NAO_INICIADO: "Não Iniciado",
+  EM_ANDAMENTO: "Em Andamento",
+  CONCLUIDO: "Concluído",
+};
+
+export const OPPORTUNITY_PRIORITY_LABELS: Record<string, string> = {
+  ALTA: "Alta",
+  MEDIA: "Média",
+  BAIXA: "Baixa",
+};
+
+export const OPPORTUNITY_PRIORITY_COLORS: Record<string, string> = {
+  ALTA: "bg-green-100 text-green-700",
+  MEDIA: "bg-yellow-100 text-yellow-700",
+  BAIXA: "bg-gray-100 text-gray-700",
+};
+
+// Matriz GUT: Pontuação Total = Gravidade x Urgência x Tendência (1-125).
+export function gutRiskLevel(gutTotal: number): "BAIXO" | "MEDIO" | "CRITICO" {
+  if (gutTotal >= 50) return "CRITICO";
+  if (gutTotal >= 20) return "MEDIO";
+  return "BAIXO";
+}
+
+// Score Total = Viabilidade Técnica (VT) + Viabilidade Financeira (VF) + Impacto no SG (I), 3-15.
+export function opportunityPriority(score: number): "ALTA" | "MEDIA" | "BAIXA" {
+  if (score >= 12) return "ALTA";
+  if (score >= 8) return "MEDIA";
+  return "BAIXA";
 }
 
 export const BACKUP_SHIFT_LABELS: Record<string, string> = {

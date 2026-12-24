@@ -307,26 +307,39 @@ export type CorrectiveActionEffectivenessInput = z.infer<typeof correctiveAction
 export const correctiveActionReviseSchema = z.object({});
 
 // ---------------------------------------------------------------------
-// Risco e Oportunidades
+// Risco e Oportunidades (FOR-003) - Matriz GUT / pontuação VT+VF+I
 // ---------------------------------------------------------------------
-export const riskOpportunitySchema = z.object({
-  type: z.enum(["RISCO", "OPORTUNIDADE"]),
-  area: z.enum(["IMPARCIALIDADE", "COLETA_CAMPO", "LABORATORIO_FISICO_QUIMICO", "SISTEMA_GESTAO"]),
-  process: optionalString,
-  description: z.string().trim().min(2, "Descreva o risco/oportunidade."),
-  probability: z.coerce.number().int().min(1).max(5),
-  impact: z.coerce.number().int().min(1).max(5),
-  actionPlan: z
-    .array(z.object({ action: z.string().optional(), responsible: z.string().optional(), deadline: z.string().optional(), status: z.string().optional() }))
-    .optional(),
+export const riskRecordSchema = z.object({
+  event: z.string().trim().min(2, "Descreva o risco técnico (evento indesejado)."),
+  cause: optionalString,
+  gravity: z.coerce.number().int().min(1).max(5),
+  urgency: z.coerce.number().int().min(1).max(5),
+  tendency: z.coerce.number().int().min(1).max(5),
+  mitigationAction: optionalString,
+  responsibleId: optionalString,
+  deadline: optionalString,
+  status: z.enum(["NAO_INICIADO", "EM_ANDAMENTO", "CONCLUIDO", "CONTINUO"]).optional(),
+  effectivenessMethod: optionalString,
+  effectivenessResult: z
+    .union([z.enum(["EFICAZ_MITIGADO", "PARCIALMENTE_EFICAZ", "INEFICAZ_RECORRENTE", "MONITORAMENTO_CONTINUO", "AINDA_NAO_AVALIADO"]), z.literal("")])
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null)),
 });
-export type RiskOpportunityInput = z.infer<typeof riskOpportunitySchema>;
+export type RiskRecordInput = z.infer<typeof riskRecordSchema>;
 
-export const riskOpportunityReassessmentSchema = z.object({
-  residualProbability: z.coerce.number().int().min(1).max(5),
-  residualImpact: z.coerce.number().int().min(1).max(5),
+export const opportunityRecordSchema = z.object({
+  title: z.string().trim().min(2, "Descreva a oportunidade identificada."),
+  expectedGain: optionalString,
+  implementationPlan: optionalString,
+  actionPlanDetail: optionalString,
+  technicalViability: z.coerce.number().int().min(1).max(5),
+  financialViability: z.coerce.number().int().min(1).max(5),
+  sgImpact: z.coerce.number().int().min(1).max(5),
+  responsibleId: optionalString,
+  status: z.enum(["NAO_INICIADO", "EM_ANDAMENTO", "CONCLUIDO"]).optional(),
 });
-export type RiskOpportunityReassessmentInput = z.infer<typeof riskOpportunityReassessmentSchema>;
+export type OpportunityRecordInput = z.infer<typeof opportunityRecordSchema>;
 
 // ---------------------------------------------------------------------
 // Controle de Backups
